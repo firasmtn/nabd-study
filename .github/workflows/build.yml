@@ -1,0 +1,36 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arrange files
+        run: |
+          mkdir -p app/src/main/assets app/src/main/java/com/nabd/study app/src/main/res/xml
+          cp build.gradle app/
+          cp AndroidManifest.xml app/src/main/
+          cp MainActivity.java app/src/main/java/com/nabd/study/
+          cp index.html app/src/main/assets/
+          cp paths.xml app/src/main/res/xml/
+          rm build.gradle
+          echo "android.useAndroidX=true" > gradle.properties
+          echo "${{ secrets.KEYSTORE }}" | base64 -d > app/key.p12
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.7
+      - run: gradle :app:assembleRelease
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          files: app/build/outputs/apk/release/app-release.apk
