@@ -1,4 +1,43 @@
 {
+ "subjects": [
+  {
+   "key": "math",
+   "title": "الرياضيات 3",
+   "en": "Mathematics III",
+   "icon": "∫"
+  },
+  {
+   "key": "prog",
+   "title": "البرمجة 2",
+   "en": "Programming II",
+   "icon": "</>"
+  },
+  {
+   "key": "med",
+   "title": "الأسس الطبية",
+   "en": "Medical Fundamentals",
+   "icon": "⚕"
+  },
+  {
+   "key": "fluid",
+   "title": "ميكانيك السوائل",
+   "en": "Fluid Mechanics",
+   "icon": "💧"
+  },
+  {
+   "key": "eng",
+   "title": "اللغة الإنجليزية 3",
+   "en": "English III",
+   "icon": "Aa"
+  },
+  {
+   "key": "anat",
+   "title": "التشريح والفيزيولوجيا",
+   "en": "Anatomy & Physiology",
+   "icon": "🦴",
+   "note": "لهذه المادة تطبيق خاص بها."
+  }
+ ],
  "lectures": [
   {
    "id": "lec-math3-1",
