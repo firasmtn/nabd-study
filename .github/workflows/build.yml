@@ -20,6 +20,9 @@ jobs:
           cp MainActivity.java app/src/main/java/com/nabd/study/
           cp index.html app/src/main/assets/
           cp paths.xml app/src/main/res/xml/
+          curl -fsSL https://registry.npmjs.org/katex/-/katex-0.16.11.tgz | tar xz
+          mkdir -p app/src/main/assets/katex
+          cp -r package/dist/katex.min.js package/dist/katex.min.css package/dist/fonts package/dist/contrib/auto-render.min.js app/src/main/assets/katex/
           rm build.gradle
           echo "android.useAndroidX=true" > gradle.properties
           echo "${{ secrets.KEYSTORE }}" | base64 -d > app/key.p12
@@ -35,3 +38,4 @@ jobs:
         with:
           tag_name: v${{ github.run_number }}
           files: app/build/outputs/apk/release/app-release.apk
+          
