@@ -47,7 +47,7 @@ input{font:inherit;padding:6px 12px;border-radius:10px;border:1px solid var(--te
 <main>
 <header>
 <span class="logo">🎓</span>
-<div><h1>نبض الهندسة الطبية</h1><small>الرياضيات 3 والأسس الطبية</small></div>
+<div><h1>نبض الهندسة الطبية</h1><small>منصة الدراسة التفاعلية</small></div>
 <button id="theme" aria-label="تبديل الوضع الليلي والنهاري">☀</button>
 </header>
 <section id="home">
@@ -68,10 +68,6 @@ input{font:inherit;padding:6px 12px;border-radius:10px;border:1px solid var(--te
 <style>.m{direction:ltr;text-align:center;font-size:18px;overflow-x:auto;white-space:pre-line}summary{cursor:pointer;font-weight:800}.lec h4{color:var(--teal);margin:0 0 6px}</style>
 <script>
 // لاحقاً تُقرأ هذه البيانات من ملف content.json
-const sections=[
-{key:"math",title:"الرياضيات 3",en:"Mathematics III",icon:"∫",cls:"",desc:"المحاضرات والاختبارات."},
-{key:"med",title:"الأسس الطبية",en:"Medical Fundamentals",icon:"⚕",cls:"v",desc:"المحاضرات والاختبارات."}
-];
 const $=id=>document.getElementById(id);
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -79,6 +75,7 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text
 function hello(){const n=get('name');$('hello').textContent=n?`أهلاً بك يا ${n}!`:'أهلاً بك!'}
 let current=null,reading=null;
 const list=s=>JSON.parse(Android.content()).lectures.filter(l=>l.subject===s.key);
+const subjects=()=>JSON.parse(Android.content()).subjects||[{key:'math',title:'الرياضيات 3',icon:'∫'},{key:'med',title:'الأسس الطبية',icon:'⚕'}];
 const btn=(text,fn,cls='lec')=>{const b=el('button',text,cls);b.style.width='100%';b.onclick=fn;return b};
 function open(s){
  current=s;reading=null;$('title').textContent=s.title;
@@ -94,10 +91,13 @@ function open(s){
 }
 function read(l){reading=l;$('title').textContent=l.title;$('list').innerHTML=Android.read(l.id);if(window.renderMathInElement)renderMathInElement($('list'),{throwOnError:false});scrollTo(0,0)}
 function cards(){
- $('cards').replaceChildren(...sections.map(s=>{
-  const c=el('article','','card '+s.cls),n=list(s).length,chips=el('div','','chips');
-  chips.append(el('span',n?'عدد المحاضرات: '+n:'المحاضرات قريباً'));
-  c.append(el('div',s.icon,'icon'),el('h3',s.title),el('div',s.en,'en'),el('p',s.desc),chips,btn('فتح قسم '+s.title,()=>{open(s);scrollTo(0,0)},'open'));
+ $('cards').replaceChildren(...subjects().map((s,i)=>{
+  const c=el('article','','card '+(i%2?'v':''));
+  c.append(el('div',s.icon,'icon'),el('h3',s.title),el('div',s.en||'','en'));
+  if(s.note)c.append(el('p',s.note));
+  else{const n=list(s).length,chips=el('div','','chips');
+   chips.append(el('span',n?'عدد المحاضرات: '+n:'المحاضرات قريباً'));
+   c.append(chips,btn('فتح قسم '+s.title,()=>{open(s);scrollTo(0,0)},'open'));}
   return c}));
 }
 function onContent(){cards();if(!$('view').hidden&&!reading)open(current)}
