@@ -38,6 +38,10 @@ input{font:inherit;padding:6px 12px;border-radius:10px;border:1px solid var(--te
 .lec{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
 [hidden]{display:none!important}
 </style>
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>.katex{direction:ltr}.katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}</style>
+<script src="katex/katex.min.js"></script>
+<script src="katex/auto-render.min.js"></script>
 </head>
 <body>
 <main>
@@ -88,7 +92,7 @@ function open(s){
  $('list').replaceChildren(...(rows.length?rows:[el('div','لا توجد محاضرات بعد.','lec')]));
  $('home').hidden=true;$('view').hidden=false;
 }
-function read(l){reading=l;$('title').textContent=l.title;$('list').innerHTML=Android.read(l.id);scrollTo(0,0)}
+function read(l){reading=l;$('title').textContent=l.title;$('list').innerHTML=Android.read(l.id);if(window.renderMathInElement)renderMathInElement($('list'),{throwOnError:false});scrollTo(0,0)}
 function cards(){
  $('cards').replaceChildren(...sections.map(s=>{
   const c=el('article','','card '+s.cls),n=list(s).length,chips=el('div','','chips');
@@ -104,8 +108,6 @@ $('form').onsubmit=e=>{e.preventDefault();set('name',$('in').value.trim());$('fo
 function theme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='light'?'☾':'☀'}
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';theme(t);set('theme',t)};
 theme(get('theme')||'dark');hello();
-</script>
-<script>
 </script>
 </body>
 </html>
