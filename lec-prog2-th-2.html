@@ -1,0 +1,62 @@
+<div class="lec"><h3>المحاضرة 2: السلاسل المحرفية</h3>
+<h4>مقدمة</h4>
+<p>• <code dir="ltr">char</code> يخزن بايتاً واحداً، فالكلمة تُخزن في مصفوفة محارف تنتهي بالمحرف الصفري <code dir="ltr">\0</code>.</p>
+<p>• الثوابت النصية بين " "، ونصل إليها بمؤشر على أول محرف.</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">char word[]  = {'P','r','o','g','r','a','m','\0'};
+char color[] = "blue";      // 5 عناصر مع '\0'
+char *color_ptr = "blue";   // مؤشر على السلسلة</pre>
+<h4>الإدخال</h4>
+<p><code dir="ltr">cin &gt;&gt;</code> تقرأ حتى أول فراغ أو tab أو سطر جديد. ولقراءة سطر كامل نستخدم <code dir="ltr">cin.getline</code>.</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">char Arr[5];
+cin &gt;&gt; Arr;
+char sentence[80];
+cin.getline(sentence, sizeof(sentence), '\n');  // '\n' افتراضي</pre>
+<h4>توابع string.h</h4>
+<p>• <code dir="ltr">strlen(s)</code> طول السلسلة دون المحرف الصفري.</p>
+<p>• <code dir="ltr">strcpy(s1,s2)</code> تنسخ s2 إلى s1.</p>
+<p>• <code dir="ltr">strcmp(s1,s2)</code> تعيد 0 إذا تساوتا، وموجباً (+1) إذا s1 أكبر، وسالباً (-1) إذا s1 أصغر.</p>
+<p>• <code dir="ltr">strcat(s1,s2)</code> تضيف s2 إلى نهاية s1.</p>
+<h4>توابع ctype.h</h4>
+<p>• اختبار: <code dir="ltr">islower(c)</code> حرف صغير؟ و <code dir="ltr">isupper(c)</code> حرف كبير؟</p>
+<p>• تحويل: <code dir="ltr">tolower(c)</code> و <code dir="ltr">toupper(c)</code>، وتعيد المحرف كما هو إن لم ينطبق.</p>
+<h4>جدول ASCII</h4>
+<p>• <code dir="ltr">A..Z</code> من 65 إلى 90 (ست عشري 41 إلى 5A).</p>
+<p>• <code dir="ltr">a..z</code> من 97 إلى 122 (ست عشري 61 إلى 7A).</p>
+<h4>مثال توابع السلاسل</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">#include &lt;iostream.h&gt;
+#include &lt;string.h&gt;
+int main() {
+  char st1[80] = "Welcom to ";
+  char st2[80] = "C++";
+  char st3[80], *st4;
+  cout &lt;&lt; "st1=" &lt;&lt; st1 &lt;&lt; endl &lt;&lt; "st2=" &lt;&lt; st2 &lt;&lt; endl;
+  cout &lt;&lt; "st1+st2=" &lt;&lt; strcat(st1, st2) &lt;&lt; endl;
+  cout &lt;&lt; "length of st1=" &lt;&lt; strlen(st1) &lt;&lt; endl;
+  cin.getline(st3, 80, '\n');
+  cout &lt;&lt; "st3=" &lt;&lt; st3 &lt;&lt; endl;
+  st4 = new char[strlen("Hello") + 1];
+  strcpy(st4, "Hello");
+  cout &lt;&lt; "st4=" &lt;&lt; st4 &lt;&lt; endl;
+  if (strcmp(st3, st4) == 0) cout &lt;&lt; "st3,st4 Match\n";
+  else cout &lt;&lt; "st3,st4 Not Match\n";
+  delete [] st4;
+  return 0;
+}</pre>
+<h4>مثال: عدّ الفراغات</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">#include &lt;iostream.h&gt;
+int countspace(char *str) {
+  int count = 0;
+  while (*str != '\0') {
+    if (*str == ' ') count++;
+    str++;
+  }
+  return count;
+}
+void main() {
+  char string[80];
+  cin.getline(string, 80, '\n');
+  cout &lt;&lt; string &lt;&lt; endl;
+  cout &lt;&lt; "The count of spaces: " &lt;&lt; countspace(string) &lt;&lt; endl;
+}</pre>
+<h4>تمرين</h4>
+<p>اكتب برنامجاً يستدعي تابعاً يطبع كل محرف من سلسلة على سطر منفرد، بعد تمرير السلسلة إليه كمؤشر.</p></div>

@@ -1,0 +1,48 @@
+<div class="lec"><h3>المحاضرة 3: السجلات (البنى)</h3>
+<h4>تعريف البنية</h4>
+<p>نمط معطيات يجمع متغيرات مترابطة باسم واحد، ويسمى كل متغير فيها عنصراً أو عضواً (member).</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">struct Time {
+  int hour, minute, second;
+};   // الفاصلة المنقوطة إلزامية</pre>
+<p>• تبدأ بـ <code dir="ltr">struct</code> ثم اسم البنية ثم جسمها بين { }.</p>
+<p>• لكل حقل اسم مختلف، ويمكن أن يكون من أي نمط.</p>
+<p>• لا يصرح عن متحول بنفس اسم البنية.</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">Time obj;          // غرض
+Time array[20];    // مصفوفة أغراض
+Time *p = &amp;obj;    // مؤشر على غرض</pre>
+<h4>الوصول إلى الحقول</h4>
+<p>• النقطة <code dir="ltr">.</code> عند التعامل باسم المتحول.</p>
+<p>• السهم <code dir="ltr">-&gt;</code> عند التعامل بمؤشر.</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">cout &lt;&lt; obj.hour &lt;&lt; obj.minute &lt;&lt; obj.second;
+cout &lt;&lt; p-&gt;hour &lt;&lt; p-&gt;minute &lt;&lt; p-&gt;second;</pre>
+<h4>مثال الطقس بالنقطة</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">#include &lt;iostream.h&gt;
+struct weather {
+  int temp;
+  float press;
+  float wind;
+};
+void main() {
+  weather today;
+  today.temp = 25;
+  today.press = 755.5;
+  today.wind = 66.5;
+  cout &lt;&lt; "temp = "  &lt;&lt; today.temp  &lt;&lt; endl;
+  cout &lt;&lt; "press = " &lt;&lt; today.press &lt;&lt; endl;
+  cout &lt;&lt; "wind = "  &lt;&lt; today.wind  &lt;&lt; endl;
+}</pre>
+<h4>المثال نفسه بالسهم</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">void main() {
+  weather today;
+  weather *p = &amp;today;
+  p-&gt;temp = 25;
+  p-&gt;press = 755.5;
+  p-&gt;wind = 66.5;
+  cout &lt;&lt; "temp = "  &lt;&lt; p-&gt;temp  &lt;&lt; endl;
+  cout &lt;&lt; "press = " &lt;&lt; p-&gt;press &lt;&lt; endl;
+  cout &lt;&lt; "wind = "  &lt;&lt; p-&gt;wind  &lt;&lt; endl;
+}</pre>
+<p>الخرج في الحالتين:</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">temp = 25
+press = 755.5
+wind = 66.5</pre></div>
