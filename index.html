@@ -213,4 +213,13 @@ $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'
 theme(get('theme')||'dark');hello();
 </script>
 </body>
+ <style>
+.pill-done:not(.on) svg{display:none}
+.pill-done:not(.on) .ico{width:12px;height:12px;border:2px solid currentColor;border-radius:50%}
+</style>
+<script>
+const oldProgress=progress;
+progress=(title,ls)=>{const box=oldProgress(title,ls);if(!ls.length)box.lastChild.textContent='المحاضرات قريباً';return box};
+cards();
+</script>
 </html>
