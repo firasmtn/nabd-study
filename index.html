@@ -7,197 +7,55 @@
 <meta name="claude:search" content="منصة دراسة تفاعلية لطلاب الهندسة الطبية فيها قسمان: الرياضيات 3 والأسس الطبية. يفتح الطالب القسم ليرى محاضراته، ويمكنه التبديل بين الوضع الليلي والنهاري.">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#070c1a;
-  --card:#111a2e;
-  --chip:#1e293b;
-  --border:rgba(148,163,184,0.14);
-  --text:#f1f5f9;
-  --mute:#98a6bd;
-  --teal:#2dd4bf;
-  --violet:#7c3aed;
-  --danger:#f87171;
-  --danger-bg:rgba(127,29,29,0.34);
-  --danger-border:rgba(248,113,113,0.28);
-  --pdf-bg:rgba(13,148,136,0.22);
-  --pdf-border:rgba(45,212,191,0.26);
-  color-scheme:dark;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
-}
-:root[data-theme="light"]{
-  --bg:#f2f6fc;
-  --card:#ffffff;
-  --chip:#e8eef6;
-  --border:rgba(15,23,42,0.09);
-  --text:#0f172a;
-  --mute:#526077;
-  --teal:#0d9488;
-  --violet:#4f46e5;
-  --danger:#dc2626;
-  --danger-bg:rgba(220,38,38,0.1);
-  --danger-border:rgba(220,38,38,0.26);
-  --pdf-bg:rgba(13,148,136,0.12);
-  --pdf-border:rgba(13,148,136,0.28);
-  color-scheme:light;
-}
+:root{--bg:#0a1022;--card:#121b31;--line:#26324b;--text:#f1f5f9;--mute:#98a6bd;--teal:#2dd4bf;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#f2f6fc;--card:#fff;--line:#d9e1ee;--text:#0f172a;--mute:#526077;--teal:#0d9488;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{
-  margin:0;
-  background:var(--bg);
-  background-image:
-    radial-gradient(circle at 20% 12%,rgba(45,212,191,0.08),transparent 42%),
-    radial-gradient(circle at 85% 30%,rgba(124,58,237,0.09),transparent 45%);
-  background-attachment:fixed;
-  color:var(--text);
-  font-family:Tajawal,system-ui,sans-serif;
-  line-height:1.7;
-  min-height:100vh;
-}
-main{max-width:480px;margin:auto;padding:18px 16px 36px}
-
-.ico{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tajawal,system-ui,sans-serif;line-height:1.7}
+main{max-width:480px;margin:auto;padding:16px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--teal)}
+.ico{width:20px;height:20px;display:inline-flex;flex-shrink:0}
 .ico svg{width:100%;height:100%;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-
-/* Header */
-header{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:10px 14px;
-  background:color-mix(in srgb,var(--card) 86%,transparent);
-  backdrop-filter:blur(12px);
-  border:1px solid var(--border);
-  border-radius:20px;
-  position:sticky;
-  top:max(10px,env(safe-area-inset-top,10px));
-  z-index:10;
-}
-.logo{
-  width:46px;height:46px;border-radius:14px;
-  background:linear-gradient(135deg,#0d9488,#4f46e5);
-  color:#fff;display:grid;place-items:center;flex-shrink:0;
-}
-.logo .ico{width:24px;height:24px}
-header div:nth-child(2){flex:1;min-width:0}
-h1{font-size:18px;font-weight:800;margin:0;line-height:1.25}
-header small{color:var(--teal);font-size:12px;font-weight:500;display:block}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;transition:transform .14s ease,opacity .16s ease}
-button:active{transform:scale(0.98)}
-button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-#theme{
-  width:44px;height:44px;border-radius:14px;
-  background:var(--chip);border:1px solid var(--border);
-  display:grid;place-items:center;flex-shrink:0;
-}
-
-/* Hero */
-.hero{text-align:center;margin:24px 0 20px}
-.hero b{color:var(--teal);font-size:20px;font-weight:800}
-.hero h2{font-size:27px;font-weight:800;margin:6px 0 4px;line-height:1.3}
-.hero p{color:var(--mute);margin:0;font-size:15px}
-#name{
-  color:var(--mute);background:var(--chip);border:1px solid var(--border);
-  border-radius:999px;padding:2px 11px;font-size:12px;margin-inline-start:6px;
-}
-#form{margin-top:10px}
-input{
-  font:inherit;font-size:14px;padding:8px 14px;border-radius:12px;
-  border:1.5px solid var(--teal);background:var(--card);color:var(--text);
-  width:78%;outline:none;
-}
-
-/* Subject Cards */
-.card{
-  --a:var(--teal);--g:linear-gradient(90deg,#0d9488,#2dd4bf);
-  background:var(--card);border:1px solid var(--border);
-  border-radius:24px;padding:22px;margin-bottom:18px;
-  position:relative;overflow:hidden;
-}
-.card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--g)}
-.card.v{--a:#8b5cf6;--g:linear-gradient(90deg,#4f46e5,#8b5cf6)}
-.icon{
-  width:56px;height:56px;border-radius:16px;
-  background:color-mix(in srgb,var(--a) 22%,var(--chip));
-  border:1px solid color-mix(in srgb,var(--a) 35%,transparent);
-  color:var(--a);display:grid;place-items:center;
-  font-size:26px;font-weight:800;margin-inline-start:auto;
-}
-.card h3{font-size:23px;font-weight:800;margin:14px 0 2px}
-.card .en{color:var(--a);font-size:13px;font-weight:500;margin-bottom:8px}
-.card p{color:var(--mute);font-size:14px;margin:6px 0 0}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.chips span{
-  background:var(--chip);border:1px solid var(--border);
-  border-radius:999px;padding:4px 12px;font-size:13px;
-}
-
-/* Open & Back */
-.open{
-  width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
-  padding:12px 16px;border-radius:14px;font-weight:800;font-size:15px;
-  background:color-mix(in srgb,var(--chip) 80%,transparent);
-  border:1px solid var(--border);color:var(--text);
-}
-.card .open{margin-top:16px;justify-content:flex-start}
-#back{
-  width:auto;display:inline-flex;padding:8px 14px;border-radius:12px;
-  font-size:14px;margin-top:14px;
-}
-.view-top{display:flex;flex-direction:column;align-items:flex-start}
-.view-top .hero{width:100%;margin:10px 0 14px}
-
-/* Lectures */
-.lec{
-  background:var(--card);border:1px solid var(--border);
-  border-radius:20px;padding:18px;margin-bottom:14px;
-}
-button.lec{
-  width:auto;display:inline-flex;align-items:center;gap:8px;
-  padding:10px 18px;border-radius:13px;font-weight:800;font-size:14px;
-  color:#fff;background:linear-gradient(135deg,#0d9488,#4f46e5);
-  margin-bottom:14px;
-}
-.lec-title{font-size:17px;font-weight:800;line-height:1.4;margin-bottom:4px}
-.lec-meta{font-size:13px;color:var(--mute);margin-bottom:14px}
-.lec-actions{display:flex;flex-wrap:wrap;gap:10px}
-.lec-actions .open.btn-primary{
-  flex:1 1 100%;
-  background:linear-gradient(90deg,#0d9488,#4f46e5);
-  color:#fff;border:0;padding:13px 16px;font-size:16px;
-}
-.lec-actions .open.btn-del{
-  flex:1 1 calc(50% - 5px);width:auto !important;
-  background:var(--danger-bg);border-color:var(--danger-border);color:var(--danger);
-}
-.lec-actions .open.btn-pdf{
-  flex:1 1 calc(50% - 5px);width:auto !important;
-  background:var(--pdf-bg);border-color:var(--pdf-border);color:var(--teal);
-}
-.lec-actions .open.btn-dl{
-  flex:1 1 100%;
-  background:color-mix(in srgb,var(--violet) 18%,transparent);
-  border-color:color-mix(in srgb,var(--violet) 35%,transparent);
-  color:#c4b5fd;
-}
-
-/* Confirm Modal */
-.confirm-backdrop{
-  position:fixed;inset:0;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);
-  display:grid;place-items:center;padding:20px;z-index:50;
-}
-.confirm-box{
-  width:100%;max-width:350px;background:var(--card);
-  border:1px solid var(--danger-border);border-radius:22px;padding:22px;text-align:center;
-}
-.confirm-box h3{margin:0 0 6px;font-size:19px;font-weight:800}
-.confirm-box p{margin:0 0 18px;font-size:14px;color:var(--mute)}
-.confirm-actions{display:flex;gap:10px}
-.confirm-actions button{flex:1;padding:11px 14px;border-radius:12px;font-weight:800}
-.confirm-cancel{background:var(--chip);border:1px solid var(--border)}
-.confirm-ok{background:#dc2626;color:#fff}
-
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px}
+header .logo{color:var(--teal)}
+header .logo .ico{width:28px;height:28px}
+header div{flex:1}
+h1{font-size:18px;margin:0}
+header small{display:none}
+#theme{width:44px;height:36px;border:1px solid var(--line);border-radius:99px;display:grid;place-items:center}
+.hero{margin:20px 4px 14px}
+.hero b{font-size:23px}
+.hero h2{font-size:19px;margin:20px 0 0}
+.hero p{display:none}
+#name{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 12px}
+input{font:inherit;width:80%;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid var(--teal);background:var(--card);color:var(--text)}
+.card{--a:#6366f1;position:relative;display:grid;grid-template-columns:52px 1fr 20px;column-gap:12px;align-items:center;padding:16px;margin-bottom:12px;border-radius:18px;background:color-mix(in srgb,var(--a) 16%,var(--card));border:1px solid color-mix(in srgb,var(--a) 65%,transparent)}
+.card.v{--a:#14b8a6}
+.card .icon{grid-column:1;grid-row:1/span 3;font-size:30px;font-weight:800;color:var(--a);text-align:center}
+.card h3,.card .en,.card .chips,.card p{grid-column:2;margin:0}
+.card h3{font-size:19px}
+.card .en,.card p{font-size:13px;color:var(--mute)}
+.card .chips span{display:inline-block;margin-top:6px;font-size:12px;padding:1px 10px;border:1px solid var(--line);border-radius:99px}
+.card .open{grid-column:3;grid-row:1/span 3;font-size:0}
+.card .open::after{content:"‹";font-size:28px;color:var(--mute)}
+.card .open::before{content:"";position:absolute;inset:0}
+#back{font-weight:800;margin-top:14px;padding:4px}
+.view-title{text-align:center}
+.lec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+button.lec{width:100%;font-weight:800;color:#fff;background:linear-gradient(90deg,#9333ea,#06b6d4);border:0}
+.lec>b{display:block;font-size:17px;line-height:1.5}
+.badge{display:inline-block;background:#0d9488;color:#fff;border-radius:99px;padding:0 12px;font-size:12px;margin:8px 0 14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.act{flex:1 1 40%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1px solid var(--line);border-radius:12px;font-weight:800}
+.act.main,.act.dl{flex-basis:100%;border:0;color:#fff;background:linear-gradient(90deg,#9333ea,#06b6d4)}
+.act.del{color:#f87171}
+.back-drop{position:fixed;inset:0;background:rgba(2,6,23,.75);display:grid;place-items:center;padding:20px;z-index:50}
+.box{max-width:350px;width:100%;text-align:center;background:var(--card);border:1px solid #6366f1;box-shadow:0 0 30px rgba(99,102,241,.4);border-radius:22px;padding:22px}
+.box>.ico{width:54px;height:54px;padding:14px;border-radius:50%;background:rgba(220,38,38,.18);color:#f87171}
+.box p{color:var(--mute)}
+.box div{display:flex;gap:10px}
+.box button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);font-weight:800}
+.box #yes{background:#dc2626;color:#fff;border:0}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="katex/katex.min.css">
@@ -208,95 +66,52 @@ button.lec{
 <body>
 <main>
 <header>
-<span class="logo" aria-hidden="true">
-  <span class="ico"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span>
-</span>
+<span class="logo"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span></span>
 <div><h1>نبض الهندسة الطبية</h1><small>منصة الدراسة التفاعلية</small></div>
-<button id="theme" aria-label="تبديل الوضع الليلي والنهاري"></button>
+<button id="theme" aria-label="تبديل الوضع الليلي والنهاري">☀</button>
 </header>
 <section id="home">
 <div class="hero">
 <b id="hello">أهلاً بك!</b> <button id="name">تغيير الاسم</button>
 <form id="form" hidden><input id="in" aria-label="اسمك" placeholder="اكتب اسمك ثم اضغط إدخال"></form>
-<h2>ماذا تودّ أن تدرس اليوم؟</h2>
+<h2>المواد الدراسية</h2>
 <p>اختر القسم الذي تريد مراجعته.</p>
 </div>
 <div id="cards"></div>
 </section>
 <section id="view" hidden>
-<div class="view-top">
 <button class="open" id="back">→ العودة للأقسام</button>
-<div class="hero"><h2 id="title"></h2></div>
-</div>
+<div class="hero view-title"><h2 id="title"></h2></div>
 <div id="list"></div>
 </section>
 </main>
-<div class="confirm-backdrop" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-  <div class="confirm-box">
-    <h3 id="confirmTitle">تأكيد الحذف</h3>
-    <p id="confirmText">هل أنت متأكد أنك تريد حذف هذه المحاضرة؟</p>
-    <div class="confirm-actions">
-      <button type="button" class="confirm-cancel" id="confirmCancel">إلغاء</button>
-      <button type="button" class="confirm-ok" id="confirmOk">حذف</button>
-    </div>
-  </div>
-</div>
+<div class="back-drop" id="modal" hidden role="dialog" aria-modal="true"><div class="box"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></span><h3>هل تريد حذف المحاضرة؟</h3><p id="msg"></p><div><button id="yes">حذف</button><button id="no">إلغاء</button></div></div></div>
 <style>.m{direction:ltr;text-align:center;font-size:18px;overflow-x:auto;white-space:pre-line}summary{cursor:pointer;font-weight:800}.lec h4{color:var(--teal);margin:0 0 6px}</style>
 <script>
 // لاحقاً تُقرأ هذه البيانات من ملف content.json
 const $=id=>document.getElementById(id);
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
-const ICONS={
-  sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
-  moon:'<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></svg>',
-  open:'<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>',
-  pdf:'<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>',
-  trash:'<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>',
-  dl:'<svg viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>'
-};
-const iconBtn=(name,label,fn,cls='open')=>{
-  const b=el('button',null,cls);
-  b.innerHTML=`<span class="ico" aria-hidden="true">${ICONS[name]}</span><span>${label}</span>`;
-  b.onclick=fn;
-  return b;
-};
-function confirmDelete(title,onConfirm){
-  $('confirmText').textContent=`هل أنت متأكد أنك تريد حذف "${title}"؟`;
-  $('confirmModal').hidden=false;
-  const close=()=>$('confirmModal').hidden=true;
-  $('confirmCancel').onclick=close;
-  $('confirmModal').onclick=e=>{if(e.target===$('confirmModal'))close()};
-  $('confirmOk').onclick=()=>{close();onConfirm()};
-}
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 function hello(){const n=get('name');$('hello').textContent=n?`أهلاً بك يا ${n}!`:'أهلاً بك!'}
 let current=null,reading=null;
 const list=s=>JSON.parse(Android.content()).lectures.filter(l=>l.subject===s.key);
 const subjects=()=>JSON.parse(Android.content()).subjects||[{key:'math',title:'الرياضيات 3',icon:'∫'},{key:'med',title:'الأسس الطبية',icon:'⚕'}];
 const btn=(text,fn,cls='lec')=>{const b=el('button',text,cls);b.style.width='100%';b.onclick=fn;return b};
+const I={"open": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h14\"/></svg></span>", "pdf": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M14 2H6v20h12V6zM14 2v4h4M9 13h6M9 17h4\"/></svg></span>", "del": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6\"/></svg></span>", "dl": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 3v12m-4-4 4 4 4-4M4 21h16\"/></svg></span>"};
+const act=(k,text,fn,cls='')=>{const b=el('button','','act '+cls);b.innerHTML=I[k]+'<span>'+text+'</span>';b.onclick=fn;return b};
+function ask(l,s){$('msg').textContent='سيُحذف ملف «'+l.title+'» من جهازك، ويمكنك تحميله مجدداً.';$('modal').hidden=false;$('yes').onclick=()=>{$('modal').hidden=true;Android.remove(l.id);open(s)}}
 function open(s){
  current=s;reading=null;$('title').textContent=s.title;
  const all=list(s),rows=all.map(l=>{
   const st=Android.state(l.id,l.v),box=el('div','','lec');
-  box.append(
-    el('div',l.title,'lec-title'),
-    el('div',st===0?'الحجم: '+l.size:st===1?'محمّلة':'يتوفر تعديل جديد','lec-meta')
-  );
-  const actions=el('div','','lec-actions');
-  if(st){
-    actions.append(
-      iconBtn('open','فتح',()=>read(l),'open btn-primary'),
-      iconBtn('trash','حذف',()=>confirmDelete(l.title,()=>{Android.remove(l.id);open(s)}),'open btn-del'),
-      iconBtn('pdf','مشاركة PDF',()=>Android.sharePdf(l.id),'open btn-pdf')
-    );
-  }
-  if(st!==1){
-    actions.append(iconBtn('dl','تحميل',e=>{const t=e.currentTarget.querySelector('span:last-child');if(t)t.textContent='جاري التحميل...';Android.download(l.id,l.v)},'open btn-dl'));
-  }
-  box.append(actions);
+  box.append(el('b',l.title),el('span',st===0?'الحجم: '+l.size:st===1?'✓ تم التحميل':'يتوفر تعديل جديد','badge'));
+  const acts=el('div','','acts');
+  if(st)acts.append(act('open','فتح المحاضرة',()=>read(l),'main'),act('pdf','مشاركة PDF',()=>Android.sharePdf(l.id)),act('del','حذف',()=>ask(l,s),'del'));
+  if(st!==1)acts.append(act('dl','تحميل',e=>{e.currentTarget.lastChild.textContent='جاري التحميل...';Android.download(l.id,l.v)},'dl'));
+  box.append(acts);
   return box});
- if(all.length>1)rows.unshift(iconBtn('dl','تحميل كل المادة',()=>all.forEach(l=>Android.state(l.id,l.v)!==1&&Android.download(l.id,l.v)),'lec'));
+ if(all.length>1)rows.unshift(btn('⬇️ تحميل كل المادة',()=>all.forEach(l=>Android.state(l.id,l.v)!==1&&Android.download(l.id,l.v))));
  $('list').replaceChildren(...(rows.length?rows:[el('div','لا توجد محاضرات بعد.','lec')]));
  $('home').hidden=true;$('view').hidden=false;
 }
@@ -313,13 +128,13 @@ function cards(){
 }
 function onContent(){cards();if(!$('view').hidden&&!reading)open(current)}
 cards();
-$('back').onclick=()=>{$('view').hidden=true;$('home').hidden=false};
+$('no').onclick=()=>{$('modal').hidden=true};
+$('back').onclick=()=>{if(!$('modal').hidden){$('modal').hidden=true;return}$('view').hidden=true;$('home').hidden=false};
 $('name').onclick=()=>{$('form').hidden=false;$('in').focus()};
 $('form').onsubmit=e=>{e.preventDefault();set('name',$('in').value.trim());$('form').hidden=true;hello()};
-function theme(t){document.documentElement.dataset.theme=t;$('theme').innerHTML=`<span class="ico">${t==='light'?ICONS.moon:ICONS.sun}</span>`}
+function theme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='light'?'☾':'☀'}
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';theme(t);set('theme',t)};
 theme(get('theme')||'dark');hello();
-$('back').onclick=()=>{if(!$('confirmModal').hidden){$('confirmModal').hidden=true;return}$('view').hidden=true;$('home').hidden=false};
 </script>
 </body>
 </html>
