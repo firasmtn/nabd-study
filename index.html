@@ -216,10 +216,7 @@ theme(get('theme')||'dark');hello();
 .codebox{direction:ltr;margin:14px 0;border:1px solid #30415f;border-radius:12px;overflow:hidden;background:#070c18}
 .codebar{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 6px 14px;background:#1a2540;color:#98a6bd;font:700 13px monospace}
 .codebar button{font:800 13px Tajawal,system-ui,sans-serif;color:#2dd4bf;border:1px solid #30415f;border-radius:8px;padding:4px 14px}
-#list .codebox pre{margin:0;padding:12px 14px;color:#e6edf7;font:13px/1.7 monospace!important;white-space:pre;overflow-x:auto;tab-size:2;}
-#list .codebox.wrap pre{white-space:pre-wrap;overflow-wrap:anywhere}
-#list code{direction:ltr;unicode-bidi:isolate;font:700 .9em monospace;color:var(--teal);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px}
-#list pre code{all:unset}
+#list .codebox pre{margin:0;padding:12px 14px;color:#e6edf7;font:13px/1.7 monospace!important;white-space:pre;overflow-x:auto;tab-size:2;unicode-bidi:plaintext}
 .codebox .c{color:#7f8ea8}.codebox .s{color:#a5d6a7}.codebox .p{color:#f0a6ca}.codebox .k{color:#82aaff;font-weight:700}.codebox .n{color:#ffcb6b}
 </style>
 <script>
@@ -232,10 +229,6 @@ function paint(pre){
     const span=document.createElement('span');
     span.className=CLS[m.slice(1).findIndex(g=>g!==undefined)];
     span.textContent=m[0];
-    if(span.className==='c'&&/[\u0600-\u06FF]/.test(m[0])){
-      const t=document.createElement('bdi');t.dir='rtl';t.textContent=m[0].slice(2).trim();
-      span.replaceChildren(m[0].slice(0,2)+' ',t);
-    }
     out.append(src.slice(last,m.index),span);last=m.index+m[0].length;
   }
   out.append(src.slice(last));pre.replaceChildren(out);
@@ -247,23 +240,37 @@ function copy(text){
   let ok=false;try{ok=document.execCommand('copy')}catch(e){}
   t.remove();return ok;
 }
-const TOK=/(cin\s*>>|cout\s*<<|cin\.getline|"[ ]?"|'\\0'|\\0|->|<<|>>)/g;
-function mark(){
-  const walk=document.createTreeWalker(document.getElementById('list'),NodeFilter.SHOW_TEXT),nodes=[];
-  while(walk.nextNode()){
-    const n=walk.currentNode;
-    if(!n.parentElement.closest('pre,code,button,.codebar,.katex')&&n.data.search(TOK)>=0)nodes.push(n);
-  }
-  nodes.forEach(n=>n.replaceWith(...n.data.split(TOK).map((t,i)=>{
-    if(!(i%2))return t;
-    const c=document.createElement('code');c.textContent=t;return c;
-  })));
-}
 function enhance(){
-  mark();
   document.querySelectorAll('#list pre').forEach(pre=>{
     if(pre.closest('.codebox'))return;
     const text=pre.textContent;
     const box=document.createElement('div'),bar=document.createElement('div'),name=document.createElement('span'),b=document.createElement('button');
     box.className='codebox';bar.className='codebar';name.textContent='C++';b.textContent='نسخ';
-    b.onclick=()=>{b.textContent=copy(text)?'تم النسخ ✓':'تعذّر النسخ';setTimeout(()=>b.textContent='نسخ',
+    b.onclick=()=>{b.textContent=copy(text)?'تم النسخ ✓':'تعذّر النسخ';setTimeout(()=>b.textContent='نسخ',1500)};
+    pre.before(box);bar.append(name,b);box.append(bar,pre);paint(pre);
+  });
+}
+new MutationObserver(enhance).observe(document.getElementById('list'),{childList:true,subtree:true});
+enhance();
+})();
+</script>
+</body>
+ <style>
+.pill-done:not(.on) svg{display:none}
+.pill-done:not(.on) .ico{width:12px;height:12px;border:2px solid currentColor;border-radius:50%}
+</style>
+<script>
+const oldProgress=progress;
+progress=(title,ls)=>{const box=oldProgress(title,ls);if(!ls.length)box.lastChild.textContent='المحاضرات قريباً';return box};
+cards();
+</script>
+</html>
+<style>.card .icon .ico{width:32px;height:32px}</style>
+<script>
+const SUBICONS={
+math:'<path d="M17 4c-4-2-4 3-5 8s-1 10-5 8"/><path d="M8 11h9"/>',
+prog:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+med:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+fluid:'<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z"/>',
+eng:'<path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zM12 6v14"/>',
+anat:'<path 
