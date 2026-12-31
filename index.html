@@ -37,7 +37,7 @@ input{font:inherit;width:80%;margin-top:8px;padding:8px 12px;border-radius:12px;
 .card .en,.card p{font-size:13px;color:var(--mute)}
 .card .chips span{display:inline-block;margin-top:6px;font-size:12px;padding:1px 10px;border:1px solid var(--line);border-radius:99px}
 .card .open{grid-column:3;grid-row:1/span 3;font-size:0}
-.card .open::after{content:"‹";font-size:28px;color:var(--mute)}
+.card .open::after{content:"›";font-size:28px;color:var(--mute)}
 .card .open::before{content:"";position:absolute;inset:0}
 #back{font-weight:800;margin-top:14px;padding:4px}
 .view-title{text-align:center}
@@ -56,6 +56,14 @@ button.lec{width:100%;font-weight:800;color:#fff;background:linear-gradient(90de
 .box div{display:flex;gap:10px}
 .box button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);font-weight:800}
 .box #yes{background:#dc2626;color:#fff;border:0}
+main{padding-bottom:110px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--teal)}
+.act.done{flex-basis:100%}
+.act.done.on{color:var(--teal);border-color:var(--teal)}
+nav{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:12px;right:12px;max-width:456px;margin:auto;display:flex;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px;z-index:20}
+nav button{flex:1;font-size:13px;color:var(--mute);padding:6px;border-radius:14px}
+nav button.on{color:var(--teal);font-weight:800;background:color-mix(in srgb,var(--teal) 12%,transparent)}
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="katex/katex.min.css">
@@ -74,6 +82,7 @@ button.lec{width:100%;font-weight:800;color:#fff;background:linear-gradient(90de
 <div class="hero">
 <b id="hello">أهلاً بك!</b> <button id="name">تغيير الاسم</button>
 <form id="form" hidden><input id="in" aria-label="اسمك" placeholder="اكتب اسمك ثم اضغط إدخال"></form>
+<div id="prog" class="lec" style="margin:16px 0 0"></div>
 <h2>المواد الدراسية</h2>
 <p>اختر القسم الذي تريد مراجعته.</p>
 </div>
@@ -85,6 +94,7 @@ button.lec{width:100%;font-weight:800;color:#fff;background:linear-gradient(90de
 <div id="list"></div>
 </section>
 </main>
+<nav><button id="tHome" class="on">🏠<br>الرئيسية</button><button id="tDl">📚<br>محاضراتي</button><button id="tMe">👤<br>ملفي</button></nav>
 <div class="back-drop" id="modal" hidden role="dialog" aria-modal="true"><div class="box"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></span><h3>هل تريد حذف المحاضرة؟</h3><p id="msg"></p><div><button id="yes">حذف</button><button id="no">إلغاء</button></div></div></div>
 <style>.m{direction:ltr;text-align:center;font-size:18px;overflow-x:auto;white-space:pre-line}summary{cursor:pointer;font-weight:800}.lec h4{color:var(--teal);margin:0 0 6px}</style>
 <script>
@@ -95,28 +105,43 @@ const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 function hello(){const n=get('name');$('hello').textContent=n?`أهلاً بك يا ${n}!`:'أهلاً بك!'}
 let current=null,reading=null;
-const list=s=>JSON.parse(Android.content()).lectures.filter(l=>l.subject===s.key);
+const list=s=>JSON.parse(Android.content()).lectures.filter(l=>s.key==='dl'?Android.state(l.id,l.v)>0:l.subject===s.key);
 const subjects=()=>JSON.parse(Android.content()).subjects||[{key:'math',title:'الرياضيات 3',icon:'∫'},{key:'med',title:'الأسس الطبية',icon:'⚕'}];
 const btn=(text,fn,cls='lec')=>{const b=el('button',text,cls);b.style.width='100%';b.onclick=fn;return b};
-const I={"open": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h14\"/></svg></span>", "pdf": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M14 2H6v20h12V6zM14 2v4h4M9 13h6M9 17h4\"/></svg></span>", "del": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6\"/></svg></span>", "dl": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 3v12m-4-4 4 4 4-4M4 21h16\"/></svg></span>"};
+const I={"ok": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 12l5 5L20 6\"/></svg></span>", "open": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h14\"/></svg></span>", "pdf": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M14 2H6v20h12V6zM14 2v4h4M9 13h6M9 17h4\"/></svg></span>", "del": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6\"/></svg></span>", "dl": "<span class=\"ico\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 3v12m-4-4 4 4 4-4M4 21h16\"/></svg></span>"};
+const doneSet=()=>{try{return new Set(JSON.parse(get('done'))||[])}catch(e){return new Set()}};
+const every=()=>JSON.parse(Android.content()).lectures;
+function progress(title,ls){
+ const d=doneSet(),n=ls.filter(l=>d.has(l.id)).length,p=ls.length?Math.round(n*100/ls.length):0;
+ const box=el('div'),bar=el('div',null,'bar'),fill=el('i');fill.style.width=p+'%';bar.append(fill);
+ box.append(el('b',title+': '+p+'%'),bar,el('div',n+' من '+ls.length+' محاضرات منجزة'));return box}
+function toggle(id){const d=doneSet();d.has(id)?d.delete(id):d.add(id);set('done',JSON.stringify([...d]))}
+const show=()=>{$('home').hidden=true;$('view').hidden=false};
+function tab(id){['tHome','tDl','tMe'].forEach(t=>$(t).className=t===id?'on':'')}
 const act=(k,text,fn,cls='')=>{const b=el('button','','act '+cls);b.innerHTML=I[k]+'<span>'+text+'</span>';b.onclick=fn;return b};
 function ask(l,s){$('msg').textContent='سيُحذف ملف «'+l.title+'» من جهازك، ويمكنك تحميله مجدداً.';$('modal').hidden=false;$('yes').onclick=()=>{$('modal').hidden=true;Android.remove(l.id);open(s)}}
 function open(s){
  current=s;reading=null;$('title').textContent=s.title;
+ if(s.key==='me'){
+  const boxes=[progress('التقدم الكلي',every()),...subjects().filter(x=>!x.note).map(x=>progress(x.title,list(x)))];
+  boxes.forEach(b=>b.className='lec');$('list').replaceChildren(...boxes);show();return}
  const all=list(s),rows=all.map(l=>{
   const st=Android.state(l.id,l.v),box=el('div','','lec');
   box.append(el('b',l.title),el('span',st===0?'الحجم: '+l.size:st===1?'✓ تم التحميل':'يتوفر تعديل جديد','badge'));
   const acts=el('div','','acts');
   if(st)acts.append(act('open','فتح المحاضرة',()=>read(l),'main'),act('pdf','مشاركة PDF',()=>Android.sharePdf(l.id)),act('del','حذف',()=>ask(l,s),'del'));
   if(st!==1)acts.append(act('dl','تحميل',e=>{e.currentTarget.lastChild.textContent='جاري التحميل...';Android.download(l.id,l.v)},'dl'));
+  const on=doneSet().has(l.id);
+  acts.append(act('ok',on?'تمت دراستها':'علّمها «تمت دراستها»',()=>{toggle(l.id);cards();open(s)},'done'+(on?' on':'')));
   box.append(acts);
   return box});
  if(all.length>1)rows.unshift(btn('⬇️ تحميل كل المادة',()=>all.forEach(l=>Android.state(l.id,l.v)!==1&&Android.download(l.id,l.v))));
- $('list').replaceChildren(...(rows.length?rows:[el('div','لا توجد محاضرات بعد.','lec')]));
+ $('list').replaceChildren(...(rows.length?rows:[el('div',s.key==='dl'?'لم تحمّل أي محاضرة بعد.':'لا توجد محاضرات بعد.','lec')]));
  $('home').hidden=true;$('view').hidden=false;
 }
 function read(l){reading=l;$('title').textContent=l.title;$('list').innerHTML=Android.read(l.id);if(window.renderMathInElement)renderMathInElement($('list'),{throwOnError:false});scrollTo(0,0)}
 function cards(){
+ $('prog').replaceChildren(progress('التقدم الحالي',every()));
  $('cards').replaceChildren(...subjects().map((s,i)=>{
   const c=el('article','','card '+(i%2?'v':''));
   c.append(el('div',s.icon,'icon'),el('h3',s.title),el('div',s.en||'','en'));
@@ -129,7 +154,10 @@ function cards(){
 function onContent(){cards();if(!$('view').hidden&&!reading)open(current)}
 cards();
 $('no').onclick=()=>{$('modal').hidden=true};
-$('back').onclick=()=>{if(!$('modal').hidden){$('modal').hidden=true;return}$('view').hidden=true;$('home').hidden=false};
+$('tHome').onclick=()=>{tab('tHome');$('view').hidden=true;$('home').hidden=false;scrollTo(0,0)};
+$('tDl').onclick=()=>{tab('tDl');open({key:'dl',title:'محاضراتي'});scrollTo(0,0)};
+$('tMe').onclick=()=>{tab('tMe');open({key:'me',title:'ملفي'});scrollTo(0,0)};
+$('back').onclick=()=>{if(!$('modal').hidden){$('modal').hidden=true;return}$('view').hidden=true;$('home').hidden=false;tab('tHome')};
 $('name').onclick=()=>{$('form').hidden=false;$('in').focus()};
 $('form').onsubmit=e=>{e.preventDefault();set('name',$('in').value.trim());$('form').hidden=true;hello()};
 function theme(t){document.documentElement.dataset.theme=t;$('theme').textContent=t==='light'?'☾':'☀'}
