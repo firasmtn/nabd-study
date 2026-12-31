@@ -238,3 +238,26 @@ cards=()=>{oldCards();subjects().forEach((s,i)=>{const icon=$('cards').children[
 cards();
 </script>
 <style>.act.dl{background:#4f46e5;border:0;color:#fff}</style>
+<style>
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:9px 4px;border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:800;color:var(--mute)}
+.tabs button.on{color:var(--teal);border-color:var(--teal)}
+#list pre{direction:ltr;text-align:left;overflow-x:auto}
+</style>
+<script>
+const PTABS=[['th','نظري - د. فراس'],['qasim','عملي - د. قاسم'],['fadi','عملي - د. فادي']];
+let ptab='th';
+const oldOpen=open;
+open=s=>{
+ oldOpen(s);
+ if(s.key!=='prog')return;
+ const all=list(s),rows=[...$('list').children];
+ const mine=l=>(l.tab||'th')===ptab;
+ const shown=all.length?rows.filter((r,i)=>mine(all[i])):[];
+ const bar=el('div',null,'tabs');
+ PTABS.forEach(([k,t])=>{const b=el('button',t,k===ptab?'on':'');b.onclick=()=>{ptab=k;open(s)};bar.append(b)});
+ $('list').replaceChildren(bar,...(shown.length?shown:[el('div','لا توجد محاضرات بعد.','lec')]));
+ const dl=$('toolbar').firstChild;
+ if(dl)dl.onclick=()=>all.filter(mine).forEach(l=>Android.state(l.id,l.v)!==1&&Android.download(l.id,l.v));
+};
+</script>
