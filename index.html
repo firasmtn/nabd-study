@@ -127,6 +127,7 @@ nav button.on{color:var(--teal);font-weight:800;background:color-mix(in srgb,var
 <button id="tHome" class="on"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span><span>الرئيسية</span></button>
 <button id="tDl"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 3 7.5l9 4.5 9-4.5L12 3z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/></svg></span><span>محاضراتي</span></button>
 <button id="tMe"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg></span><span>ملفي</span></button>
+<button id="tChat" type="button"><span class="ico" aria-hidden="true">💬</span><span>المجتمع</span></button>
 </nav>
 <div class="back-drop" id="modal" hidden role="dialog" aria-modal="true"><div class="box"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></span><h3>هل تريد حذف المحاضرة؟</h3><p id="msg"></p><div><button id="yes">حذف</button><button id="no">إلغاء</button></div></div></div>
 <style>.m{direction:ltr;text-align:center;font-size:18px;overflow-x:auto;white-space:pre-line}summary{cursor:pointer;font-weight:800}.lec h4{color:var(--teal);margin:0 0 6px}</style>
@@ -398,7 +399,7 @@ const URL_='https://vlhiihxalzqyimnfyjxs.supabase.co',KEY='sb_publishable_F-Ay8z
 const session=()=>{try{return JSON.parse(get('session'))}catch(e){return null}};
 async function api(path,opt={},retry=true){
   const s=session();
-  const r=await fetch(URL_+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+s.access,'Content-Type':'application/json',...opt.headers}});
+  const r=await fetch(URL_+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+s.access,...(opt.body?{'Content-Type':'application/json'}:{}),...opt.headers}});
   if(r.status===401&&retry){
     const t=await fetch(URL_+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh})});
     if(t.ok){const d=await t.json();set('session',JSON.stringify({...s,access:d.access_token,refresh:d.refresh_token}));return api(path,opt,false)}
@@ -406,6 +407,7 @@ async function api(path,opt={},retry=true){
   if(!r.ok)throw new Error(r.status);
   return r;
 }
+window.nabdApi=api;
 const btn=document.createElement('button');
 btn.id='ownerBtn';btn.textContent='تقدم الطلاب';btn.hidden=true;
 $('prog').after(btn);
@@ -449,7 +451,8 @@ btn.onclick=async()=>{
       const p=[].concat(u.progress||[])[0],d=new Set(p?p.done:[]);
       const n=all.filter(l=>d.has(l.id)).length,card=add('article','');
       add('b',u.full_name+' — '+(all.length?Math.round(n*100/all.length):0)+'%',card);
-      add('small','@'+u.username+' · '+n+' من '+all.length,card);
+      add('small','اسم المستخدم: \u2066@'+u.username+'\u2069',card);
+      add('small','المحاضرات المدروسة: '+n+' من '+all.length,card);
       for(const sub of subjects()){
         const ls=all.filter(l=>l.subject===sub.key);
         if(ls.length)add('small',sub.title+': '+ls.filter(l=>d.has(l.id)).length+' من '+ls.length,card);
@@ -465,6 +468,105 @@ addEventListener('online',sync);
 })();
 </script>
 <!-- نهاية: متابعة التقدم -->
+<!-- بداية: المجتمع -->
+<style>
+#chat{position:fixed;inset:0;z-index:950;background:var(--bg);color:var(--text);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 12px env(safe-area-inset-bottom,0px)}
+#chat[hidden]{display:none}
+#chat header,#chatForm{display:flex;gap:8px;align-items:center;padding:10px 0}
+#chat button,#chatText,#chat label{font:inherit;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+#chatList{flex:1;overflow:auto}
+#chatList article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;margin:8px 0;overflow-wrap:anywhere}
+#chatList p{margin:4px 0;white-space:pre-wrap}
+#chatList img{max-width:100%;border-radius:10px;display:block}
+#chatList article button{font-size:12px;padding:2px 10px;margin-inline-end:6px;color:var(--mute)}
+#chatText{flex:1;min-width:0}
+#chatMsg{margin:0;color:var(--mute);font-size:13px}
+</style>
+<div id="chat" hidden>
+<header><button id="chatClose">→ العودة</button><b>المجتمع</b></header>
+<p id="chatMsg"></p>
+<div id="chatList"></div>
+<form id="chatForm"><label>📷<input id="chatFile" type="file" accept="image/*" hidden></label><input id="chatText" maxlength="500" placeholder="اكتب رسالة…"><button>إرسال</button></form>
+</div>
+<script>
+(()=>{
+const el_=id=>document.getElementById(id),list=el_('chatList'),say=t=>{el_('chatMsg').textContent=t};
+const me=()=>{try{return JSON.parse(get('session'))}catch(e){return null}};
+const api=(...a)=>window.nabdApi(...a),images={};
+let staff=false,timer,busy=false,shown='';
+const RULES='كن محترمًا. يُمنع الإزعاج والإساءة ونشر صور الآخرين دون إذنهم.';
+const button=(text,box,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=async()=>{try{await fn(b)}catch(e){say('تعذّر تنفيذ الطلب')}};box.append(b)};
+async function picture(path,img){
+  if(!images[path])images[path]=URL.createObjectURL(await(await api('/storage/v1/object/authenticated/chat/'+path)).blob());
+  img.src=images[path];
+}
+async function load(){
+  if(busy||!me())return;busy=true;
+  try{
+    const who=await(await api('/rest/v1/profiles?select=role,banned&id=eq.'+me().id)).json();
+    if(who[0]&&who[0].banned){list.replaceChildren();shown='';say('تم حظرك من المجتمع');return}
+    staff=who[0]&&who[0].role!=='student';
+    const rows=await(await api('/rest/v1/messages?select=*,reports(user_id)&order=id.desc&limit=50')).json();
+    say(RULES);
+    const key=JSON.stringify(rows);if(key===shown)return;shown=key;
+    const bottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!list.children.length;
+    list.replaceChildren(...rows.reverse().map(m=>{
+      const card=document.createElement('article'),mine=m.user_id===me().id;
+      const add=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;card.append(n);return n};
+      add('b',m.author);
+      if(m.body)add('p',m.body);
+      if(m.image)picture(m.image,add('img','')).catch(()=>{});
+      if(staff&&m.reports.length)add('p','🚩 عدد البلاغات: '+m.reports.length);
+      if(mine||staff)button('حذف',card,async b=>{
+        if(b.textContent!=='تأكيد الحذف'){b.textContent='تأكيد الحذف';return}
+        if(m.image)await api('/storage/v1/object/chat/'+m.image,{method:'DELETE'}).catch(()=>{});
+        await api('/rest/v1/messages?id=eq.'+m.id,{method:'DELETE'});load();
+      });
+      if(!mine&&!m.reports.some(r=>r.user_id===me().id))button('إبلاغ',card,async b=>{
+        await api('/rest/v1/reports',{method:'POST',body:JSON.stringify({message_id:m.id})});b.remove();say('وصل البلاغ للمشرفين');
+      });
+      if(!mine&&staff)button('حظر',card,async b=>{
+        if(b.textContent!=='تأكيد الحظر'){b.textContent='تأكيد الحظر';return}
+        await api('/rest/v1/rpc/ban_user',{method:'POST',body:JSON.stringify({target:m.user_id})});say('تم تنفيذ الحظر');
+      });
+      return card;
+    }));
+    if(bottom)list.scrollTop=list.scrollHeight;
+  }catch(e){say('تعذّر الاتصال، تحقق من الإنترنت')}
+  finally{busy=false}
+}
+async function shrink(file){
+  const img=await createImageBitmap(file),k=Math.min(1,1280/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise(done=>c.toBlob(done,'image/jpeg',0.7));
+}
+el_('tChat').onclick=()=>{
+  if(!me()){el_('auth').hidden=false;return}
+  el_('chat').hidden=false;shown='';say('جارٍ التحميل…');load();
+  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},8000);
+};
+el_('chatClose').onclick=()=>{el_('chat').hidden=true;clearInterval(timer)};
+el_('chatFile').onchange=()=>{say(el_('chatFile').files[0]?'تم اختيار صورة، اضغط إرسال':RULES)};
+let sending=false;
+el_('chatForm').onsubmit=async e=>{
+  e.preventDefault();
+  const body=el_('chatText').value.trim(),file=el_('chatFile').files[0];
+  if(sending||(!body&&!file))return;sending=true;say('جارٍ الإرسال…');
+  try{
+    let image=null;
+    if(file){
+      image=me().id+'/'+Date.now()+'.jpg';
+      await api('/storage/v1/object/chat/'+image,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:await shrink(file)});
+    }
+    await api('/rest/v1/messages',{method:'POST',body:JSON.stringify({body,image})});
+    el_('chatText').value='';el_('chatFile').value='';await load();
+  }catch(err){say('لم تُرسل الرسالة. تحقق من الإنترنت أو انتظر دقيقة')}
+  finally{sending=false}
+};
+})();
+</script>
+<!-- نهاية: المجتمع -->
 </body>
  <style>
 .pill-done:not(.on) svg{display:none}
