@@ -332,6 +332,7 @@ render();
 <input id="aUser" dir="ltr" placeholder="username" autocapitalize="off" autocomplete="username">
 <input id="aPass" dir="ltr" type="password" placeholder="password" autocomplete="current-password">
 <p>اسم المستخدم: أحرف إنكليزية وأرقام (3–20). كلمة السر: 8 خانات على الأقل.</p>
+<p>عند إنشاء حساب، يرى مالك التطبيق اسمك ومحاضراتك المدروسة.</p>
 <p id="aMsg" role="alert"></p>
 <button class="main" id="aGo">إنشاء الحساب</button>
 <button type="button" id="aMode">لدي حساب</button>
@@ -380,6 +381,90 @@ el('authForm').onsubmit=async e=>{
 })();
 </script>
 <!-- نهاية: الحسابات -->
+<!-- بداية: متابعة التقدم -->
+<style>
+#students{position:fixed;inset:0;z-index:900;background:var(--bg);color:var(--text);overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 32px}
+#students[hidden],#ownerBtn[hidden]{display:none}
+#students>*{display:block;max-width:440px;margin:0 auto 10px}
+#students button,#ownerBtn{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+#students article{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px}
+#students small{display:block;color:var(--mute)}
+#ownerBtn{margin-top:16px;border-color:var(--teal)}
+</style>
+<div id="students" hidden></div>
+<script>
+(()=>{
+const URL_='https://vlhiihxalzqyimnfyjxs.supabase.co',KEY='sb_publishable_F-Ay8z8dTJKUL9tq6kZs6Q_-8P3E1-5';
+const session=()=>{try{return JSON.parse(get('session'))}catch(e){return null}};
+async function api(path,opt={},retry=true){
+  const s=session();
+  const r=await fetch(URL_+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+s.access,'Content-Type':'application/json',...opt.headers}});
+  if(r.status===401&&retry){
+    const t=await fetch(URL_+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh})});
+    if(t.ok){const d=await t.json();set('session',JSON.stringify({...s,access:d.access_token,refresh:d.refresh_token}));return api(path,opt,false)}
+  }
+  if(!r.ok)throw new Error(r.status);
+  return r;
+}
+const btn=document.createElement('button');
+btn.id='ownerBtn';btn.textContent='تقدم الطلاب';btn.hidden=true;
+$('prog').after(btn);
+let last='',busy=false,role='';
+async function sync(){
+  const s=session();if(!s||busy)return;busy=true;
+  try{
+    if(!role){
+      const me=await(await api('/rest/v1/profiles?select=role&id=eq.'+s.id)).json();
+      role=me[0]?me[0].role:'';btn.hidden=role!=='owner';
+    }
+    let merged=false;
+    // بعد إعادة التثبيت: استرجاع التقدم المحفوظ في الحساب قبل الرفع
+    if(get('synced')!==s.id){
+      const rows=await(await api('/rest/v1/progress?select=done&user_id=eq.'+s.id)).json();
+      const local=doneSet(),before=local.size;
+      (rows[0]?rows[0].done:[]).forEach(x=>local.add(x));
+      set('done',JSON.stringify([...local]));set('synced',s.id);
+      merged=local.size>before;
+    }
+    const now=s.id+JSON.stringify([...doneSet()]);
+    if(now!==last){
+      await api('/rest/v1/progress?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},
+        body:JSON.stringify({user_id:s.id,done:[...doneSet()],updated_at:new Date().toISOString()})});
+      last=now;
+    }
+    if(merged)location.reload();
+  }catch(e){}
+  finally{busy=false}
+}
+btn.onclick=async()=>{
+  const box=$('students');
+  const add=(tag,text,parent=box)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n};
+  box.replaceChildren();box.hidden=false;
+  add('button','إغلاق').onclick=()=>{box.hidden=true};
+  const msg=add('p','جارٍ التحميل…');
+  try{
+    const list=await(await api('/rest/v1/profiles?select=full_name,username,progress(done,updated_at)&order=full_name')).json();
+    const all=every();msg.textContent='عدد الحسابات: '+list.length;
+    for(const u of list){
+      const p=[].concat(u.progress||[])[0],d=new Set(p?p.done:[]);
+      const n=all.filter(l=>d.has(l.id)).length,card=add('article','');
+      add('b',u.full_name+' — '+(all.length?Math.round(n*100/all.length):0)+'%',card);
+      add('small','@'+u.username+' · '+n+' من '+all.length,card);
+      for(const sub of subjects()){
+        const ls=all.filter(l=>l.subject===sub.key);
+        if(ls.length)add('small',sub.title+': '+ls.filter(l=>d.has(l.id)).length+' من '+ls.length,card);
+      }
+      add('small',p?'آخر تحديث: '+new Date(p.updated_at).toLocaleString('ar'):'لم تصل بيانات بعد',card);
+    }
+  }catch(e){msg.textContent='تعذّر التحميل، تحقق من الإنترنت'}
+};
+sync();
+setInterval(sync,30000);
+document.addEventListener('click',()=>setTimeout(sync,2000));
+addEventListener('online',sync);
+})();
+</script>
+<!-- نهاية: متابعة التقدم -->
 </body>
  <style>
 .pill-done:not(.on) svg{display:none}
