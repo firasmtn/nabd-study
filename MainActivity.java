@@ -167,7 +167,22 @@ public class MainActivity extends Activity {
         bg.setStroke(dp(1), Color.parseColor("#6366F1"));
         card.setBackground(bg);
 
-        TextView icon = label("⬇", 30, Color.WHITE, true);
+        View icon = new View(this) {
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                android.graphics.Paint p = new android.graphics.Paint(1);
+                p.setColor(Color.WHITE);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                float u = getWidth() / 24f;
+                p.setStrokeWidth(1.7f * u);
+                android.graphics.Path a = new android.graphics.Path();
+                a.moveTo(12*u, 6*u); a.lineTo(12*u, 14*u);
+                a.moveTo(8.5f*u, 10.5f*u); a.lineTo(12*u, 14*u); a.lineTo(15.5f*u, 10.5f*u);
+                a.moveTo(6.5f*u, 15*u); a.lineTo(6.5f*u, 18*u); a.lineTo(17.5f*u, 18*u); a.lineTo(17.5f*u, 15*u);
+                c.drawPath(a, p);
+            }
+        };
         GradientDrawable circle = gradient(40, GradientDrawable.Orientation.TL_BR, "#9333EA", "#06B6D4");
         icon.setBackground(circle);
         card.addView(icon, new LinearLayout.LayoutParams(dp(68), dp(68)));
