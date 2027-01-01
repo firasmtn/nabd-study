@@ -338,3 +338,9 @@ $('back').onclick=()=>{
 };
 })();
 </script>
+<style>
+/* كامل بطاقة القسم قابلة للضغط: تحريك الزر عند اللمس كان يقلّص مساحة الضغط إلى السهم */
+.card{cursor:pointer;transition:transform .14s ease}
+.card .open:active{transform:none}
+.card:active{transform:scale(.98)}
+</style>
