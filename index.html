@@ -445,7 +445,7 @@ btn.onclick=async()=>{
   add('button','إغلاق').onclick=()=>{box.hidden=true};
   const msg=add('p','جارٍ التحميل…');
   try{
-    const list=await(await api('/rest/v1/profiles?select=full_name,username,progress(done,updated_at)&order=full_name')).json();
+    const list=await(await api('/rest/v1/profiles?select=id,role,approved,banned,full_name,username,progress(done,updated_at)&order=approved,full_name')).json();
     const all=every();msg.textContent='عدد الحسابات: '+list.length;
     for(const u of list){
       const p=[].concat(u.progress||[])[0],d=new Set(p?p.done:[]);
@@ -456,6 +456,20 @@ btn.onclick=async()=>{
       for(const sub of subjects()){
         const ls=all.filter(l=>l.subject===sub.key);
         if(ls.length)add('small',sub.title+': '+ls.filter(l=>d.has(l.id)).length+' من '+ls.length,card);
+      }
+      const rpc=(name,body)=>api('/rest/v1/rpc/'+name,{method:'POST',body:JSON.stringify(body)});
+      if(u.role!=='owner'){
+        if(!u.approved||u.banned){
+          add('small',u.banned?'محظور':'بانتظار موافقتك',card);
+          const ok=add('button',u.banned?'إلغاء الحظر':'موافقة',card);
+          ok.onclick=async()=>{try{await rpc('approve_user',{target:u.id});btn.onclick()}catch(e){ok.textContent='تعذّر، حاول ثانية'}};
+        }
+        const pass=add('input','',card),set_=add('button','تعيين كلمة سر جديدة',card);
+        pass.placeholder='كلمة سر جديدة (8 خانات على الأقل)';pass.dir='ltr';pass.style.cssText='width:100%;font:inherit;padding:10px;margin:8px 0;border-radius:10px';
+        set_.onclick=async()=>{
+          if(pass.value.length<8){set_.textContent='8 خانات على الأقل';return}
+          try{await rpc('reset_password',{target:u.id,new_password:pass.value});set_.textContent='تم التغيير ✓'}catch(e){set_.textContent='تعذّر، حاول ثانية'}
+        };
       }
       add('small',p?'آخر تحديث: '+new Date(p.updated_at).toLocaleString('ar'):'لم تصل بيانات بعد',card);
     }
@@ -492,7 +506,9 @@ button,label,nav,#chat header{-webkit-user-select:none;user-select:none;-webkit-
 #chatMsg{margin:0;color:var(--mute);font-size:13px}
 #replyBar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--teal)}
 #zoom{position:fixed;inset:0;z-index:960;background:#000;display:flex;align-items:center;justify-content:center}
-#zoom img{max-width:100%;max-height:100%}
+#zoom{overflow:hidden;touch-action:none}
+#zoom img{max-width:100%;max-height:100%;-webkit-user-drag:none}
+#zoom button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:44px;height:44px;border-radius:50%;background:#0009;color:#fff;font-size:20px;z-index:1}
 </style>
 <div id="chat" hidden>
 <header><button id="chatClose" type="button">→ العودة</button><b id="chatTitle">المجتمع</b></header>
@@ -500,7 +516,7 @@ button,label,nav,#chat header{-webkit-user-select:none;user-select:none;-webkit-
 <div id="chatList"></div>
 <div id="replyBar" hidden><span></span><button type="button" aria-label="إلغاء الرد">✕</button></div>
 <form id="chatForm"><label aria-label="إرفاق صورة"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/></svg></span><input id="chatFile" type="file" accept="image/*" hidden></label><input id="chatText" maxlength="500" placeholder="اكتب سؤالك…"><button>إرسال</button></form>
-<div id="zoom" hidden><img alt="صورة مكبرة"></div>
+<div id="zoom" hidden><button type="button" aria-label="إغلاق الصورة">✕</button><img alt="صورة مكبرة" draggable="false"></div>
 </div>
 <script>
 (()=>{
@@ -517,9 +533,39 @@ function tag(name){input.value+=(input.value&&!input.value.endsWith(' ')?' ':'')
 async function picture(path,img){
   if(!images[path])images[path]=URL.createObjectURL(await(await api('/storage/v1/object/authenticated/chat/'+path)).blob());
   img.src=images[path];
-  img.onclick=()=>{zoom.firstChild.src=img.src;zoom.hidden=false};
+  img.onclick=()=>openZoom(img.src);
 }
-zoom.onclick=()=>{zoom.hidden=true};
+// تكبير بإصبعين أو بنقرتين، وتحريك بإصبع واحد
+const big=zoom.querySelector('img'),points=new Map();
+let scale=1,x=0,y=0,lastTap=0,moved=0;
+function place(){
+  if(scale<=1){scale=1;x=y=0}
+  const mx=big.clientWidth*(scale-1)/2,my=big.clientHeight*(scale-1)/2;
+  x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));
+  big.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
+}
+function openZoom(src){big.src=src;points.clear();scale=1;zoom.hidden=false;place()}
+zoom.querySelector('button').onclick=()=>{zoom.hidden=true};
+big.onpointerdown=e=>{big.setPointerCapture(e.pointerId);points.set(e.pointerId,e);if(points.size===1)moved=0};
+big.onpointermove=e=>{
+  const old=points.get(e.pointerId);if(!old)return;
+  const dx=e.clientX-old.clientX,dy=e.clientY-old.clientY;
+  moved+=Math.abs(dx)+Math.abs(dy);
+  const other=[...points.values()].find(p=>p.pointerId!==e.pointerId);
+  if(other){
+    const before=Math.hypot(old.clientX-other.clientX,old.clientY-other.clientY);
+    const after=Math.hypot(e.clientX-other.clientX,e.clientY-other.clientY);
+    if(before)scale=Math.min(5,Math.max(1,scale*after/before));
+    moved+=20;
+  }else{x+=dx;y+=dy}
+  points.set(e.pointerId,e);place();
+};
+big.onpointerup=e=>{
+  points.delete(e.pointerId);
+  if(points.size||moved>10)return;
+  if(e.timeStamp-lastTap<300){scale=scale>1?1:2.5;place();lastTap=0}else lastTap=e.timeStamp;
+};
+big.onpointercancel=e=>points.delete(e.pointerId);
 function text(body,box){
   const p=document.createElement('p');
   body.split(/(@[A-Za-z0-9_.]*[A-Za-z0-9_])/).forEach((part,i)=>{
@@ -533,9 +579,13 @@ function card(m,root){
   if(!mine&&myName&&m.body.split(/[^@A-Za-z0-9_.]+/).some(w=>w.replace(/\.+$/,'')==='@'+myName))box.classList.add('tagged');
   add('b',m.author);
   if(m.username){const s=add('small','@'+m.username);s.dir='ltr'}
+  if(!root&&m.answered){const s=add('small','✅ تمت الإجابة');s.className='tag'}
   if(m.body)text(m.body,box);
   if(m.image)picture(m.image,add('img','')).catch(()=>{});
   if(staff&&m.reports.length)add('p','🚩 عدد البلاغات: '+m.reports.length);
+  if(!root&&(mine||staff))button(m.answered?'إلغاء علامة الإجابة':'تمت الإجابة',box,async()=>{
+    await api('/rest/v1/rpc/mark_answered',{method:'POST',body:JSON.stringify({msg:m.id,value:!m.answered})});load();
+  });
   button('رد',box,()=>{setReply(root||m);input.value='';if(root&&!mine&&m.username)tag(m.username);else input.focus()});
   if(!mine&&m.username)button('تاغ',box,()=>tag(m.username));
   if(mine||staff)button('حذف',box,async b=>{
@@ -556,8 +606,9 @@ async function load(){
   if(busy||!me()||!room)return;busy=true;
   const now=room;
   try{
-    const who=await(await api('/rest/v1/profiles?select=role,banned,username&id=eq.'+me().id)).json();
+    const who=await(await api('/rest/v1/profiles?select=role,banned,approved,username&id=eq.'+me().id)).json();
     if(who[0]&&who[0].banned){list.replaceChildren();shown='';say('تم حظرك من المجتمع');return}
+    if(who[0]&&!who[0].approved){list.replaceChildren();shown='';say('حسابك بانتظار موافقة المالك');return}
     staff=!!who[0]&&who[0].role!=='student';myName=who[0]?who[0].username:'';
     const rows=await(await api('/rest/v1/messages?select=*,reports(user_id)&room=eq.'+encodeURIComponent(now.key)+'&order=id.desc&limit=100')).json();
     if(room!==now)return;
@@ -565,6 +616,7 @@ async function load(){
     const key=now.key+JSON.stringify(rows);if(key===shown)return;shown=key;
     const bottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!list.querySelector('article');
     rows.reverse();
+    if(rows.length){const seen=seenMap();seen[now.key]=rows[rows.length-1].id;set('seen',JSON.stringify(seen));}
     const ids=new Set(rows.map(m=>m.id)),out=[];
     for(const q of rows){
       if(q.reply_to&&ids.has(q.reply_to))continue;
@@ -576,12 +628,31 @@ async function load(){
   }catch(e){say('تعذّر الاتصال، تحقق من الإنترنت')}
   finally{busy=false;if(room&&room!==now)load()}
 }
+const seenMap=()=>{try{return JSON.parse(get('seen'))||{}}catch(e){return {}}};
+let news={};
+async function check(){
+  if(!me()||document.hidden)return;
+  try{
+    const id=me().id;
+    const who=await(await api('/rest/v1/profiles?select=username&id=eq.'+id)).json();
+    const mine=new Set((await(await api('/rest/v1/messages?select=id&user_id=eq.'+id+'&order=id.desc&limit=200')).json()).map(m=>m.id));
+    const rows=await(await api('/rest/v1/messages?select=id,room,reply_to,body&user_id=neq.'+id+'&order=id.desc&limit=100')).json();
+    const seen=seenMap(),name='@'+(who[0]?who[0].username:'');
+    news={};
+    rows.forEach(m=>{
+      if(m.id>(seen[m.room]||0)&&(mine.has(m.reply_to)||m.body.split(/[^@A-Za-z0-9_.]+/).some(w=>w.replace(/\.+$/,'')===name)))news[m.room]=(news[m.room]||0)+1;
+    });
+    const total=Object.values(news).reduce((a,b)=>a+b,0),label=el_('tChat').lastElementChild;
+    label.textContent=total?'المجتمع ('+total+')':'المجتمع';label.style.color=total?'#f87171':'';
+  }catch(e){}
+}
+setTimeout(check,3000);setInterval(check,60000);
 function reset(){setReply(null);input.value='';el_('chatFile').value='';shown='';list.replaceChildren()}
 function rooms(){
   room=null;clearInterval(timer);reset();el_('chatForm').hidden=true;
   el_('chatTitle').textContent='المجتمع';say('اختر المادة. '+RULES);
-  subjects().filter(s=>!s.note).forEach(s=>button(s.title,list,()=>enter(s)));
-  list.querySelectorAll('button').forEach(b=>b.className='room');
+  const draw=()=>{if(room)return;list.replaceChildren();subjects().filter(s=>!s.note).forEach(s=>button(s.title+(news[s.key]?' 🔴 '+news[s.key]:''),list,()=>enter(s)));list.querySelectorAll('button').forEach(b=>b.className='room')};
+  draw();check().then(draw);
 }
 function enter(s){
   room=s;reset();el_('chatForm').hidden=false;el_('chatTitle').textContent=s.title;say('جارٍ التحميل…');load();
