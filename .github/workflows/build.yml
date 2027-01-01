@@ -20,6 +20,10 @@ jobs:
           cp MainActivity.java app/src/main/java/com/nabd/study/
           cp index.html app/src/main/assets/
           cp paths.xml app/src/main/res/xml/
+          mkdir -p app/src/main/res/drawable-nodpi app/src/main/res/mipmap-anydpi-v26
+          cp nabd_bg.png app/src/main/res/drawable-nodpi/
+          echo '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@drawable/nabd_bg"/><foreground android:drawable="@android:color/transparent"/></adaptive-icon>' > app/src/main/res/mipmap-anydpi-v26/ic_nabd.xml
+          sed -i -E 's/android:(icon|roundIcon)="[^"]*"//g; s/<application/<application android:icon="@mipmap\/ic_nabd"/' app/src/main/AndroidManifest.xml
           curl -fsSL https://registry.npmjs.org/katex/-/katex-0.16.11.tgz | tar xz
           mkdir -p app/src/main/assets/katex
           cp -r package/dist/katex.min.js package/dist/katex.min.css package/dist/fonts package/dist/contrib/auto-render.min.js app/src/main/assets/katex/
@@ -38,4 +42,3 @@ jobs:
         with:
           tag_name: v${{ github.run_number }}
           files: app/build/outputs/apk/release/app-release.apk
-          
