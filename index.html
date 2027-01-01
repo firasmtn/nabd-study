@@ -447,9 +447,15 @@ btn.onclick=async()=>{
   try{
     const list=await(await api('/rest/v1/profiles?select=id,role,approved,banned,full_name,username,progress(done,updated_at)&order=approved,full_name')).json();
     const all=every();msg.textContent='عدد الحسابات: '+list.length;
+    const find=add('input',''),only=add('button','عرض المنتظرين فقط');
+    find.placeholder='ابحث بالاسم أو المعرف';find.style.cssText='font:inherit;padding:12px;border-radius:12px;width:100%;box-sizing:border-box';
+    let waiting=false;
+    const filter=()=>{const q=find.value.trim().toLowerCase().replace(/^@/,'');box.querySelectorAll('article').forEach(a=>{a.style.display=a.dataset.key.includes(q)&&(!waiting||a.dataset.wait)?'':'none'})};
+    find.oninput=filter;only.onclick=()=>{waiting=!waiting;only.textContent=waiting?'عرض الكل':'عرض المنتظرين فقط';filter()};
     for(const u of list){
       const p=[].concat(u.progress||[])[0],d=new Set(p?p.done:[]);
       const n=all.filter(l=>d.has(l.id)).length,card=add('article','');
+      card.dataset.key=(u.full_name+' '+u.username).toLowerCase();if(!u.approved&&!u.banned)card.dataset.wait='1';
       add('b',u.full_name+' — '+(all.length?Math.round(n*100/all.length):0)+'%',card);
       add('small','اسم المستخدم: \u2066@'+u.username+'\u2069',card);
       add('small','المحاضرات المدروسة: '+n+' من '+all.length,card);
@@ -468,6 +474,7 @@ btn.onclick=async()=>{
         pass.placeholder='كلمة سر جديدة (8 خانات على الأقل)';pass.dir='ltr';pass.style.cssText='width:100%;font:inherit;padding:10px;margin:8px 0;border-radius:10px';
         set_.onclick=async()=>{
           if(pass.value.length<8){set_.textContent='8 خانات على الأقل';return}
+          if(set_.textContent!=='تأكيد التغيير'){set_.textContent='تأكيد التغيير';return}
           try{await rpc('reset_password',{target:u.id,new_password:pass.value});set_.textContent='تم التغيير ✓'}catch(e){set_.textContent='تعذّر، حاول ثانية'}
         };
       }
@@ -502,6 +509,14 @@ button,label,nav,#chat header{-webkit-user-select:none;user-select:none;-webkit-
 #chatList img{max-width:100%;max-height:260px;border-radius:10px;display:block}
 #chatList article button{font-size:12px;padding:2px 10px;margin-inline-end:6px;color:var(--mute)}
 #chatList .room{display:block;width:100%;text-align:start;padding:16px;margin:10px 0}
+.pill{display:inline-block;margin-inline-start:10px;padding:1px 10px;border-radius:99px;background:var(--teal);color:var(--bg);font-size:12px;font-weight:800}
+#tChat .ico{position:relative;overflow:visible}
+#tChat .ico i{position:absolute;top:-6px;inset-inline-start:-10px;min-width:16px;border-radius:99px;background:var(--teal);color:var(--bg);font:800 11px/16px system-ui}
+#chatList article{position:relative}
+#chatList article .flag{position:absolute;top:8px;left:8px;margin:0;color:#f87171;border-color:#f87171;font-weight:800}
+#chatList article.flash{outline:3px solid var(--teal)}
+.me h3{margin:0 0 8px}
+.me input,.me .row{display:block;width:100%;box-sizing:border-box;font:inherit;padding:11px;margin:8px 0 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:start}
 #chatText{flex:1;min-width:0}
 #chatMsg{margin:0;color:var(--mute);font-size:13px}
 #replyBar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--teal)}
@@ -577,12 +592,12 @@ function card(m,root){
   const add=(t,v)=>{const n=document.createElement(t);n.textContent=v;box.append(n);return n};
   if(root)box.className='answer';
   if(!mine&&myName&&m.body.split(/[^@A-Za-z0-9_.]+/).some(w=>w.replace(/\.+$/,'')==='@'+myName))box.classList.add('tagged');
-  add('b',m.author);
-  if(m.username){const s=add('small','@'+m.username);s.dir='ltr'}
+  add('b',mine?'أنا':m.author);
+  if(m.username){const s=add('small','@'+m.username);box.dataset.user=m.username;s.dir='ltr'}
   if(!root&&m.answered){const s=add('small','✅ تمت الإجابة');s.className='tag'}
   if(m.body)text(m.body,box);
   if(m.image)picture(m.image,add('img','')).catch(()=>{});
-  if(staff&&m.reports.length)add('p','🚩 عدد البلاغات: '+m.reports.length);
+  box.dataset.id=m.id;
   if(!root&&(mine||staff))button(m.answered?'إلغاء علامة الإجابة':'تمت الإجابة',box,async()=>{
     await api('/rest/v1/rpc/mark_answered',{method:'POST',body:JSON.stringify({msg:m.id,value:!m.answered})});load();
   });
@@ -593,7 +608,12 @@ function card(m,root){
     if(m.image)await api('/storage/v1/object/chat/'+m.image,{method:'DELETE'}).catch(()=>{});
     await api('/rest/v1/messages?id=eq.'+m.id,{method:'DELETE'});load();
   });
-  if(!mine&&!m.reports.some(r=>r.user_id===me().id))button('إبلاغ',box,async b=>{
+  const flag=(label,fn)=>{button(label,box,fn);box.lastChild.className='flag';box.lastChild.setAttribute('aria-label','إبلاغ')};
+  if(staff&&m.reports.length){
+    flag('؟ '+m.reports.length,()=>say('عدد البلاغات على هذه الرسالة: '+m.reports.length));
+    button('تجاهل البلاغ',box,async()=>{await api('/rest/v1/reports?message_id=eq.'+m.id,{method:'DELETE'});load()});
+  }else if(!staff&&!mine&&!m.reports.some(r=>r.user_id===me().id))flag('؟',async b=>{
+    if(b.textContent!=='تأكيد الإبلاغ'){b.textContent='تأكيد الإبلاغ';return}
     await api('/rest/v1/reports',{method:'POST',body:JSON.stringify({message_id:m.id})});b.remove();say('وصل البلاغ للمشرفين');
   });
   if(!mine&&staff)button('حظر',box,async b=>{
@@ -610,48 +630,67 @@ async function load(){
     if(who[0]&&who[0].banned){list.replaceChildren();shown='';say('تم حظرك من المجتمع');return}
     if(who[0]&&!who[0].approved){list.replaceChildren();shown='';say('حسابك بانتظار موافقة المالك');return}
     staff=!!who[0]&&who[0].role!=='student';myName=who[0]?who[0].username:'';
-    const rows=await(await api('/rest/v1/messages?select=*,reports(user_id)&room=eq.'+encodeURIComponent(now.key)+'&order=id.desc&limit=100')).json();
+    const rows=await(await api('/rest/v1/messages?select=*,reports(user_id)&room=eq.'+encodeURIComponent(now.key)+'&order=id.desc&limit=200')).json();
     if(room!==now)return;
     say(RULES);
-    const key=now.key+JSON.stringify(rows);if(key===shown)return;shown=key;
+    const key=now.key+[...unfolded]+focus+JSON.stringify(rows);if(key===shown)return;shown=key;
     const bottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!list.querySelector('article');
     rows.reverse();
     if(rows.length){const seen=seenMap();seen[now.key]=rows[rows.length-1].id;set('seen',JSON.stringify(seen));}
     const ids=new Set(rows.map(m=>m.id)),out=[];
     for(const q of rows){
       if(q.reply_to&&ids.has(q.reply_to))continue;
-      out.push(card(q));
-      rows.filter(a=>a.reply_to===q.id).forEach(a=>out.push(card(a,q)));
+      const head=card(q),answers=rows.filter(a=>a.reply_to===q.id);
+      out.push(head);
+      if(answers.some(a=>a.id===focus))unfolded.add(q.id);
+      const open_=answers.length<3||unfolded.has(q.id);
+      if(answers.length>2)button(open_?'إخفاء الردود':'عرض '+answers.length+' ردود',head,()=>{unfolded.has(q.id)?unfolded.delete(q.id):unfolded.add(q.id);load()});
+      if(open_)answers.forEach(a=>out.push(card(a,q)));
     }
     list.replaceChildren(...(out.length?out:[Object.assign(document.createElement('p'),{textContent:'لا توجد أسئلة بعد.'})]));
-    if(bottom)list.scrollTop=list.scrollHeight;
+    if(focus){
+      const hit=list.querySelector('[data-id="'+focus+'"]');focus=0;
+      if(hit){hit.scrollIntoView({block:'center'});hit.classList.add('flash');setTimeout(()=>hit.classList.remove('flash'),3000)}
+      else say('لم تعد هذه الرسالة متاحة');
+    }else if(bottom)list.scrollTop=list.scrollHeight;
   }catch(e){say('تعذّر الاتصال، تحقق من الإنترنت')}
   finally{busy=false;if(room&&room!==now)load()}
 }
 const seenMap=()=>{try{return JSON.parse(get('seen'))||{}}catch(e){return {}}};
-let news={};
+let news={},focus=0;
+const unfolded=new Set();
+// الردود على رسائلي والتاغ لي
+async function incoming(){
+  const id=me().id;
+  const mine=new Set((await(await api('/rest/v1/messages?select=id&user_id=eq.'+id+'&order=id.desc&limit=200')).json()).map(m=>m.id));
+  const all=await(await api('/rest/v1/messages?select=id,room,reply_to,body,author&user_id=neq.'+id+'&order=id.desc&limit=200')).json();
+  const name='@'+me().user;
+  return {rows:all.filter(m=>mine.has(m.reply_to)||m.body.split(/[^@A-Za-z0-9_.]+/).some(w=>w.replace(/\.+$/,'')===name))};
+}
+function badge(){
+  const total=Object.values(news).reduce((a,b)=>a+b,0),icon=el_('tChat').querySelector('.ico');
+  icon.querySelectorAll('i').forEach(i=>i.remove());
+  if(total){const i=document.createElement('i');i.textContent=total;icon.append(i)}
+}
 async function check(){
   if(!me()||document.hidden)return;
   try{
-    const id=me().id;
-    const who=await(await api('/rest/v1/profiles?select=username&id=eq.'+id)).json();
-    const mine=new Set((await(await api('/rest/v1/messages?select=id&user_id=eq.'+id+'&order=id.desc&limit=200')).json()).map(m=>m.id));
-    const rows=await(await api('/rest/v1/messages?select=id,room,reply_to,body&user_id=neq.'+id+'&order=id.desc&limit=100')).json();
-    const seen=seenMap(),name='@'+(who[0]?who[0].username:'');
+    const {rows}=await incoming(),seen=seenMap();
     news={};
-    rows.forEach(m=>{
-      if(m.id>(seen[m.room]||0)&&(mine.has(m.reply_to)||m.body.split(/[^@A-Za-z0-9_.]+/).some(w=>w.replace(/\.+$/,'')===name)))news[m.room]=(news[m.room]||0)+1;
-    });
-    const total=Object.values(news).reduce((a,b)=>a+b,0),label=el_('tChat').lastElementChild;
-    label.textContent=total?'المجتمع ('+total+')':'المجتمع';label.style.color=total?'#f87171':'';
+    rows.forEach(m=>{if(m.id>(seen[m.room]||0))news[m.room]=(news[m.room]||0)+1});
+    badge();
   }catch(e){}
+}
+function jump(m){
+  const sub=subjects().find(x=>x.key===m.room);if(!sub)return;
+  el_('chat').hidden=false;rooms();focus=m.id;enter(sub);
 }
 setTimeout(check,3000);setInterval(check,60000);
 function reset(){setReply(null);input.value='';el_('chatFile').value='';shown='';list.replaceChildren()}
 function rooms(){
   room=null;clearInterval(timer);reset();el_('chatForm').hidden=true;
   el_('chatTitle').textContent='المجتمع';say('اختر المادة. '+RULES);
-  const draw=()=>{if(room)return;list.replaceChildren();subjects().filter(s=>!s.note).forEach(s=>button(s.title+(news[s.key]?' 🔴 '+news[s.key]:''),list,()=>enter(s)));list.querySelectorAll('button').forEach(b=>b.className='room')};
+  const draw=()=>{if(room)return;list.replaceChildren();subjects().filter(s=>!s.note).forEach(s=>{button(s.title,list,()=>enter(s));if(news[s.key]){const p=document.createElement('span');p.className='pill';p.textContent='رد جديد '+news[s.key];list.lastChild.append(p)}});list.querySelectorAll('button').forEach(b=>b.className='room')};
   draw();check().then(draw);
 }
 function enter(s){
@@ -689,10 +728,79 @@ el_('chatForm').onsubmit=async e=>{
       await api('/storage/v1/object/chat/'+image,{method:'POST',headers:{'Content-Type':'image/jpeg'},body:await shrink(file)});
     }
     await api('/rest/v1/messages',{method:'POST',body:JSON.stringify({body,image,room:target.key,reply_to:parent?parent.id:null})});
+    if(parent)unfolded.add(parent.id);
     if(room===target){input.value='';el_('chatFile').value='';setReply(null);await load()}
   }catch(err){say('لم تُرسل الرسالة. تحقق من الإنترنت أو انتظر دقيقة')}
   finally{sending=false}
 };
+// ---------- تبويب ملفي ----------
+const baseOpen=open;
+open=s=>{baseOpen(s);if(s.key==='me')profile()};
+async function profile(){
+  const wrap=el('div',null,'me');$('list').append(wrap);
+  const box=title=>{const b=el('div',null,'lec');if(title)b.append(el('h3',title));wrap.append(b);return b};
+  const press=(text,to,fn)=>{const b=el('button',text,'row');b.type='button';b.onclick=()=>fn(b);to.append(b);return b};
+  const field=(hint,type,to)=>{const i=el('input');i.placeholder=hint;i.type=type;to.append(i);return i};
+  const top=el('div',null,'lec');$('list').prepend(top);
+  const settings=()=>{
+    const b=box('الإعدادات');
+    press('تبديل الوضع الليلي والنهاري',b,()=>$('theme').click());
+    let size=parseInt(get('fontSize'))||10;
+    const label=el('p'),show=()=>{label.textContent='حجم خط المحاضرات: '+size*10+'%'};
+    const step=d=>{size=Math.min(20,Math.max(8,size+d));set('fontSize',size);show()};
+    b.append(label);press('تكبير الخط',b,()=>step(1));press('تصغير الخط',b,()=>step(-1));show();
+  };
+  if(!me()){
+    top.append(el('b','لم تسجّل الدخول'));press('تسجيل الدخول أو إنشاء حساب',top,()=>{el_('auth').hidden=false});
+    settings();return;
+  }
+  const id=me().id;
+  top.append(el('b',get('name')||''),el('p','@'+me().user));
+  settings();
+  try{
+    const u=(await(await api('/rest/v1/profiles?select=full_name,username,role,approved,banned&id=eq.'+id)).json())[0];
+    if(!wrap.isConnected||!u)return;
+    const role={owner:'المالك',moderator:'مشرف',student:'طالب'}[u.role];
+    top.replaceChildren(el('b',u.full_name),el('p','\u2066@'+u.username+'\u2069'),el('p',role+(u.banned?' · محظور':u.approved?'':' · بانتظار الموافقة')));
+    if(u.role==='owner'){
+      const wait=await(await api('/rest/v1/profiles?select=id&approved=eq.false&banned=eq.false')).json();
+      press('تقدم الطلاب'+(wait.length?' ('+wait.length+' بانتظار موافقتك)':''),top,()=>$('ownerBtn').click());
+    }
+    const mine=box('أسئلتي'),got=box('ردود وصلتني');
+    const fill=(to,rows,empty)=>{
+      if(!rows.length)to.append(el('p',empty));
+      rows.slice(0,15).forEach(m=>{
+        const sub=subjects().find(x=>x.key===m.room);if(!sub)return;
+        press((m.answered?'✅ ':'')+(m.author?m.author+': ':'')+(m.body||'📷 صورة').slice(0,60)+' — '+sub.title,to,()=>jump(m));
+      });
+    };
+    const asked=await(await api('/rest/v1/messages?select=id,room,body,answered&user_id=eq.'+id+'&reply_to=is.null&order=id.desc&limit=15')).json();
+    fill(mine,asked,'لم تطرح أي سؤال بعد.');
+    fill(got,(await incoming()).rows,'لا توجد ردود بعد.');
+
+    const acc=box('الحساب');
+    const name=field('الاسم الجديد','text',acc);
+    press('تغيير الاسم',acc,async b=>{
+      const n=name.value.trim();if(!n)return;
+      try{await api('/rest/v1/rpc/set_name',{method:'POST',body:JSON.stringify({new_name:n})});set('name',n);hello();open(current)}catch(e){b.textContent='تعذّر، حاول ثانية'}
+    });
+    const p1=field('كلمة السر الجديدة','password',acc),p2=field('أعد كتابتها','password',acc);
+    press('تغيير كلمة السر',acc,async b=>{
+      if(p1.value.length<8){b.textContent='8 خانات على الأقل';return}
+      if(p1.value!==p2.value){b.textContent='الكلمتان غير متطابقتين';return}
+      try{await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:p1.value})});p1.value=p2.value='';b.textContent='تم التغيير ✓'}catch(e){b.textContent='تعذّر، جرّب كلمة مختلفة'}
+    });
+    press('تسجيل الخروج',acc,async b=>{
+      if(b.textContent!=='تأكيد تسجيل الخروج'){b.textContent='تأكيد تسجيل الخروج';return}
+      try{
+        // نحفظ التقدم في الحساب قبل مسحه من الجهاز
+        await api('/rest/v1/progress?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},
+          body:JSON.stringify({user_id:id,done:[...doneSet()],updated_at:new Date().toISOString()})});
+        ['session','synced','seen','name'].forEach(k=>set(k,''));set('done','[]');location.reload();
+      }catch(e){b.textContent='تعذّر الخروج، تحقق من الإنترنت'}
+    });
+  }catch(e){if(wrap.isConnected)box().append(el('p','تعذّر الاتصال، تحقق من الإنترنت'))}
+}
 })();
 </script>
 <!-- نهاية: المجتمع -->
@@ -757,6 +865,7 @@ let size=Math.min(MAX,Math.max(MIN,parseInt(get('fontSize'))||10));
 const oldRead=read,prevOpen=open;
 read=l=>{
   oldRead(l);
+  size=Math.min(MAX,Math.max(MIN,parseInt(get('fontSize'))||10));
   const box=el('div',null,'fs'),minus=el('button','أ−'),plus=el('button','أ+');
   minus.setAttribute('aria-label','تصغير الخط');plus.setAttribute('aria-label','تكبير الخط');
   const apply=()=>{$('list').style.zoom=size/10;minus.disabled=size<=MIN;plus.disabled=size>=MAX;set('fontSize',size)};
