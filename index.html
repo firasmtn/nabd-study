@@ -317,6 +317,69 @@ render();
 })();
 </script>
 <!-- نهاية: تابع من حيث توقفت -->
+<!-- بداية: الحسابات -->
+<style>
+#auth{position:fixed;inset:0;z-index:1000;background:var(--bg);color:var(--text);overflow:auto;padding:calc(32px + env(safe-area-inset-top,0px)) 20px 32px}
+#auth[hidden]{display:none}
+#auth form{max-width:420px;margin:auto;display:grid;gap:12px}
+#auth input,#auth button{font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);width:100%}
+#auth .main{background:var(--teal);color:var(--bg);font-weight:700}
+#auth p{margin:0;color:var(--mute)}
+</style>
+<div id="auth" hidden><form id="authForm">
+<h2 id="authTitle">إنشاء حساب</h2>
+<input id="aName" placeholder="اسمك الكامل" maxlength="40">
+<input id="aUser" dir="ltr" placeholder="username" autocapitalize="off" autocomplete="username">
+<input id="aPass" dir="ltr" type="password" placeholder="password" autocomplete="current-password">
+<p>اسم المستخدم: أحرف إنكليزية وأرقام (3–20). كلمة السر: 8 خانات على الأقل.</p>
+<p id="aMsg" role="alert"></p>
+<button class="main" id="aGo">إنشاء الحساب</button>
+<button type="button" id="aMode">لدي حساب</button>
+<button type="button" id="aSkip">لاحقًا</button>
+</form></div>
+<script>
+(()=>{
+const URL_='https://vlhiihxalzqyimnfyjxs.supabase.co',KEY='sb_publishable_F-Ay8z8dTJKUL9tq6kZs6Q_-8P3E1-5';
+const el=id=>document.getElementById(id);
+let login=false;
+if(!get('session'))el('auth').hidden=false;
+el('aName').value=get('name')||'';
+el('aSkip').onclick=()=>{el('auth').hidden=true};
+el('aMode').onclick=()=>{
+  login=!login;el('aName').hidden=login;el('aMsg').textContent='';
+  el('authTitle').textContent=login?'تسجيل الدخول':'إنشاء حساب';
+  el('aGo').textContent=login?'دخول':'إنشاء الحساب';
+  el('aMode').textContent=login?'إنشاء حساب جديد':'لدي حساب';
+};
+el('authForm').onsubmit=async e=>{
+  e.preventDefault();
+  const name=el('aName').value.trim(),user=el('aUser').value.trim().toLowerCase(),pass=el('aPass').value;
+  const msg=t=>{el('aMsg').textContent=t};
+  if(!/^[a-z0-9_]{3,20}$/.test(user))return msg('اسم المستخدم غير صالح');
+  if(pass.length<8)return msg('كلمة السر قصيرة');
+  if(!login&&!name)return msg('اكتب اسمك');
+  el('aGo').disabled=true;msg('جارٍ الاتصال…');
+  try{
+    const body={email:user+'@nabd.invalid',password:pass};
+    if(!login)body.data={full_name:name};
+    const r=await fetch(URL_+(login?'/auth/v1/token?grant_type=password':'/auth/v1/signup'),
+      {method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!r.ok||!d.access_token){
+      const why=d.error_code||d.msg||d.error_description||r.status;
+      msg(why==='user_already_exists'?'اسم المستخدم محجوز':why==='invalid_credentials'?'اسم المستخدم أو كلمة السر خطأ':'تعذّر: '+why);
+      return;
+    }
+    set('session',JSON.stringify({access:d.access_token,refresh:d.refresh_token,id:d.user.id,user}));
+    const full=d.user.user_metadata&&d.user.user_metadata.full_name;
+    if(full){set('name',full);hello()}
+    el('auth').hidden=true;
+  }catch(err){msg('تعذّر الاتصال، تحقق من الإنترنت')}
+  finally{el('aGo').disabled=false}
+};
+})();
+</script>
+<!-- نهاية: الحسابات -->
 </body>
  <style>
 .pill-done:not(.on) svg{display:none}
