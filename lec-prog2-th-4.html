@@ -1,0 +1,242 @@
+<div class="lec"><h3>المحاضرة 4: البرمجة غرضية التوجه (الصفوف)</h3>
+<h4>لماذا OOP؟</h4>
+<p>• ظهرت لأن البرمجة البنيوية تفشل عندما يزداد تعقيد البرنامج.</p>
+<p>• تحمي المعطيات، وتمثل العالم الحقيقي بشكل أفضل، وتسمح ببنى معطيات جديدة.</p>
+<p>• تحلل المشكلة إلى أغراض (objects)، لكل منها معطياته وتعليماته.</p>
+<h4>الصف class</h4>
+<p>• بنية تجمع المعطيات والتوابع العاملة عليها. السجل في المحاضرة للبيانات فقط، والصف للبيانات والتوابع.</p>
+<p>• الصف نمط معطيات جديد نعرّف منه أغراضاً.</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">class class_name {
+private:
+  // data members
+public:
+  // member functions
+} object_list;</pre>
+<p>• private: لا يُوصل إليها من خارج الصف، وهي المحدد الافتراضي.</p>
+<p>• public: متاحة خارج الصف.</p>
+<p>• الأفضل وضع المعطيات في private والتوابع في public.</p>
+<p>• العملية :: تحدد الصف الذي ينتمي إليه التابع عند تعريفه خارج الصف (وهو المفضل).</p>
+<h4>مثال 1</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">#include &lt;iostream.h&gt;
+#include &lt;string.h&gt;
+class student {
+private:
+  int student_id;
+  char student_name[30];
+  double average;
+public:
+  void setstudent(int, char*, double);
+  void print_stud();
+};
+void student::setstudent(int k, char *m, double d) {
+  student_id = k;
+  average = d;
+  strcpy(student_name, m);
+}
+void student::print_stud() {
+  cout &lt;&lt; student_id &lt;&lt; student_name &lt;&lt; endl;
+  cout &lt;&lt; average &lt;&lt; endl;
+}
+void main() {
+  student hamza, mariam;
+  hamza.setstudent(965654, " sami Hamza ", 80.0);
+  mariam.setstudent(123456, " Mariam Imran", 50.0);
+  hamza.print_stud();
+  mariam.print_stud();
+}</pre>
+<p>الخرج (المعدل يظهر في سطر مستقل بسبب endl):</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">965654 sami Hamza
+80
+123456 Mariam Imran
+50</pre>
+<p>ملاحظة: المترجمات الحديثة تتطلب const char* لتمرير النصوص الثابتة.</p>
+<h4>التابع الباني Constructor</h4>
+<p>• يحمل اسم الصف، ولا نوع له ولا يعيد قيمة (ولا حتى void).</p>
+<p>• يُستدعى تلقائياً عند إنشاء الغرض، وفيه تُوضع عمليات التهيئة.</p>
+<p>• لا تُعطى القيم الابتدائية في تعريف الصف، بل بالباني، وتُعدل لاحقاً بتابع تعديل.</p>
+<p>• ملاحظة: منذ C++11 يمكن إعطاء القيم داخل التعريف.</p>
+<p>• لا يجوز من خارج الصف: hamza.average = 66.0; لأن average خاص.</p>
+<h4>مثال 2: التهيئة بالباني</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">// في الصف نستبدل setstudent بالباني
+student(int, char*, double);
+
+student::student(int k, char *m, double d) {
+  student_id = k;
+  strcpy(student_name, m);
+  average = d;
+}
+void main() {
+  student hamza(965654, " sami Hamza ", 80.0);
+  student mariam(123456, " Mariam Imran", 50.0);
+  hamza.print_stud();
+  mariam.print_stud();
+}</pre>
+<h4>الوصول إلى الأعضاء: . و -&gt;</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">class count {
+public:
+  count(int x1) { x = x1; }
+  void print() { cout &lt;&lt; x &lt;&lt; endl; }
+private:
+  int x;
+};
+void main() {
+  count c1(10);
+  count *p;
+  p = &amp;c1;
+  c1.print();   // بالغرض
+  p-&gt;print();   // بالمؤشر
+}</pre>
+<p>الخرج: 10 ثم 10.</p>
+<h4>التابع الهادم Destructor</h4>
+<p>• اسمه اسم الصف مسبوقاً بـ ~ ، بلا نوع ولا وسطاء، ولكل صف هادم وحيد.</p>
+<p>• يُستدعى عند تدمير الغرض لتحرير ما يلزم قبل استعادة الذاكرة.</p>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">class myclass {
+  int a;
+public:
+  myclass();
+  ~myclass();
+  void show();
+};
+myclass::myclass() {
+  cout &lt;&lt; "\n Constructor \n";
+  a = 10;
+}
+myclass::~myclass() { cout &lt;&lt; "\n Destructing...\n"; }
+void myclass::show() { cout &lt;&lt; a &lt;&lt; "\n"; }
+int main() {
+  myclass ob;
+  ob.show();
+  return 0;
+}</pre>
+<p>الخرج: Constructor ثم 10 ثم Destructing...</p>
+<h4>الباني الافتراضي والعادي</h4>
+<p>• الافتراضي: بلا وسطاء، ويُستدعى عند التصريح دون قائمة وسطاء.</p>
+<p>• يقدمه المترجم فقط إذا لم نكتب أي بانٍ، والأفضل أن نكتبه بأنفسنا.</p>
+<p>• في المحاضرة: باني المترجم يصفّر الأعضاء. تصحيح: هو لا يضمن ذلك، وقد تبقى قيماً عشوائية.</p>
+<p>• العادي: له وسطاء، ويُستدعى عند تمريرها.</p>
+<h4>مثال 6: تمرير متحولات للباني</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">class myclass {
+  int a1, b1;
+public:
+  myclass(int a, int b);
+  void show();
+};
+myclass::myclass(int a, int b) { a1 = a; b1 = b; }
+void myclass::show() { cout &lt;&lt; a1 &lt;&lt; ' ' &lt;&lt; b1 &lt;&lt; "\n"; }
+int main() {
+  int x, y;
+  cout &lt;&lt; "Enter two integers: ";
+  cin &gt;&gt; x &gt;&gt; y;
+  myclass ob(x, y);
+  ob.show();
+  return 0;
+}</pre>
+<p>تصحيح: ورد في المحاضرة int myclass::myclass، والباني لا يأخذ نوعاً.</p>
+<h4>مثال 7: التوابع الموصلة والمعدلة</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">class person {
+  int age;
+public:
+  person(int n) { age = n; }
+  int get_age() { return age; }
+  void set_age(int x) { age = x; }
+  ~person() { cout &lt;&lt; "destructor of the age " &lt;&lt; age &lt;&lt; endl; }
+};
+void main() {
+  int a;
+  cin &gt;&gt; a;                     // 25
+  person c(a);
+  cout &lt;&lt; c.get_age() &lt;&lt; endl;  // 25
+  c.set_age(5);
+  cout &lt;&lt; c.get_age() &lt;&lt; endl;  // 5
+  person d(4);
+  cout &lt;&lt; d.get_age() &lt;&lt; endl;  // 4
+  person e(a + 1);
+  cout &lt;&lt; e.get_age() &lt;&lt; endl;  // 26
+}</pre>
+<p>• البواني تُستدعى بترتيب الإنشاء، والهوادم بالعكس: 26 ثم 4 ثم 5.</p>
+<p>• get_age تابع موصل (Accessor)، و set_age تابع معدل.</p>
+<h4>مثال 8: معدل الطالب</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">class student {
+  char first[20], mid[20], last[20];
+  int course1, course2, course3;
+public:
+  student(char*, char*, char*, int, int, int);
+  void print();
+};
+student::student(char *f, char *m, char *l, int c1, int c2, int c3) {
+  strcpy(first, f);
+  strcpy(mid, m);
+  strcpy(last, l);
+  course1 = c1; course2 = c2; course3 = c3;
+}
+void student::print() {
+  cout &lt;&lt; first &lt;&lt; " " &lt;&lt; mid &lt;&lt; " " &lt;&lt; last &lt;&lt; endl;
+  cout &lt;&lt; course1 &lt;&lt; " " &lt;&lt; course2 &lt;&lt; " " &lt;&lt; course3 &lt;&lt; endl;
+  cout &lt;&lt; (course1 + course2 + course3) / 3.0;
+}
+void main() {
+  student s1("Salim", "Mouhamad", "Ali", 70, 60, 90);
+  s1.print();
+}</pre>
+<p>الخرج: الاسم، ثم 70 60 90، ثم 73.3333</p>
+<h4>مثال 9: صف التاريخ</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">class date {
+  int year, day;
+  char month[20];
+public:
+  date();
+  void setdate(int, char*, int);
+  void printd();
+  ~date() { cout &lt;&lt; "delete { } month" &lt;&lt; endl; }
+};
+date::date() {
+  year = 2006;
+  strcpy(month, "january");
+  day = 1;
+}
+void date::setdate(int y, char *m, int d) {
+  year = (y &gt;= 2006) ? y : 0;
+  strcpy(month, m);
+  day = (d &gt; 0 &amp;&amp; d &lt; 32) ? d : 0;
+}
+void date::printd() {
+  cout &lt;&lt; day &lt;&lt; " " &lt;&lt; month &lt;&lt; " " &lt;&lt; year &lt;&lt; endl;
+}
+void main() {
+  date d1;
+  d1.printd();    // 1 january 2006
+  d1.setdate(2006, "may", 15);
+  d1.printd();    // 15 may 2006
+}</pre>
+<h4>مثال: باني وسيطه مصفوفة</h4>
+<pre dir="ltr" style="direction:ltr;text-align:left;overflow-x:auto;font-size:13px">class myclass {
+  int sumEven, sumOdd;
+public:
+  myclass() { sumEven = sumOdd = 0; }
+  myclass(int x[]);
+  ~myclass() { cout &lt;&lt; " destructor \n"; }
+  void print() {
+    cout &lt;&lt; " sumEven = " &lt;&lt; sumEven &lt;&lt; " sumOdd = " &lt;&lt; sumOdd &lt;&lt; endl;
+  }
+};
+myclass::myclass(int x[]) {
+  sumEven = sumOdd = 0;
+  for (int i = 0; i &lt; 10; i++)
+    if (x[i] % 2 == 0) sumEven += x[i];
+    else sumOdd += x[i];
+}
+void main() {
+  int x[10];
+  for (int i = 0; i &lt; 10; i++) cin &gt;&gt; x[i];
+  myclass ob(x);
+  ob.print();
+}</pre>
+<p>للدخل 1 2 3 4 5 6 7 8 9 0 يكون sumEven = 20 و sumOdd = 25.</p>
+<h4>تمرين 1</h4>
+<p>صف Box فيه ثلاثة أبعاد double، وبانٍ بثلاثة وسطاء، وتابع vol لحساب الحجم، وهادم لا يفعل شيئاً. صرّح في main عن غرض واطبع حجمه.</p>
+<h4>تمرين 2</h4>
+<p>صف Temp فيه العضوان الخاصان mn و mx من النوع int، ويحتوي:</p>
+<p>• بانياً افتراضياً يصفّرهما، وبانياً بوسيطين.</p>
+<p>• Test لإيجاد أكبر وأصغر عنصر في مصفوفة، و print للطباعة.</p>
+<p>• توابع وصول، و diff لحساب الفرق.</p>
+<p>• في main أدخل حرارات 30 يوماً من حزيران، واطبع العظمى والصغرى والفرق.</p></div>
