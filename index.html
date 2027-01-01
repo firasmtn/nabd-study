@@ -303,3 +303,38 @@ open=s=>{
  if(dl)dl.onclick=()=>all.filter(mine).forEach(l=>Android.state(l.id,l.v)!==1&&Android.download(l.id,l.v));
 };
 </script>
+<style>
+#toolbar .fs{display:flex;gap:6px;direction:rtl}
+.fs button{width:38px;height:34px;border:1px solid var(--line);border-radius:10px;font-weight:800;color:var(--teal)}
+.fs button:disabled{opacity:.35}
+</style>
+<script>
+(()=>{
+const MIN=8,MAX=20; // من 80% إلى 200%
+let size=Math.min(MAX,Math.max(MIN,parseInt(get('fontSize'))||10));
+const oldRead=read,prevOpen=open;
+read=l=>{
+  oldRead(l);
+  const box=el('div',null,'fs'),minus=el('button','أ−'),plus=el('button','أ+');
+  minus.setAttribute('aria-label','تصغير الخط');plus.setAttribute('aria-label','تكبير الخط');
+  const apply=()=>{$('list').style.zoom=size/10;minus.disabled=size<=MIN;plus.disabled=size>=MAX;set('fontSize',size)};
+  minus.onclick=()=>{if(size>MIN){size--;apply()}};
+  plus.onclick=()=>{if(size<MAX){size++;apply()}};
+  box.append(minus,plus);$('toolbar').replaceChildren(box);apply();
+};
+// قوائم المحاضرات تبقى بحجمها الطبيعي
+open=s=>{$('list').style.zoom='';prevOpen(s)};
+})();
+</script>
+<script>
+(()=>{
+let listY=0;
+const prevRead=read,homeBack=$('back').onclick;
+read=l=>{listY=scrollY;prevRead(l)};
+$('back').onclick=()=>{
+  // من داخل المحاضرة: ارجع إلى قائمة المحاضرات بنفس موضع التمرير
+  if($('modal').hidden&&reading){open(current);scrollTo(0,listY);return}
+  homeBack();
+};
+})();
+</script>
