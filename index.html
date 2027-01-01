@@ -254,6 +254,69 @@ new MutationObserver(enhance).observe(document.getElementById('list'),{childList
 enhance();
 })();
 </script>
+<!-- بداية: تابع من حيث توقفت -->
+<style>
+#resume{display:flex;flex-direction:column;gap:4px;width:100%;margin:16px 0 0;padding:14px 16px;text-align:start;background:var(--card);border:1px solid var(--line);border-inline-start:4px solid var(--teal);border-radius:18px}
+#resume[hidden]{display:none}
+#resume small{color:var(--teal);font-size:13px;font-weight:700}
+#resume b{font-size:17px;line-height:1.5}
+#resume .meta{display:flex;justify-content:space-between;gap:8px;color:var(--mute);font-size:13px}
+#resume .track{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}
+#resume .track i{display:block;height:100%;background:var(--teal)}
+</style>
+<script>
+(()=>{
+const KEY='lastRead';
+const load=()=>{try{return JSON.parse(get(KEY))}catch(e){return null}};
+const card=el('button');card.id='resume';card.type='button';card.hidden=true;
+$('prog').before(card);
+
+function render(){
+  const last=load(),l=last&&every().find(x=>x.id===last.id);
+  // تظهر فقط إذا كانت المحاضرة ما تزال محمّلة
+  card.hidden=!l||!Android.state(l.id,l.v);
+  if(card.hidden)return;
+  const s=subjects().find(x=>x.key===l.subject),p=Math.round((last.pos||0)*100);
+  const meta=el('span',null,'meta'),track=el('span',null,'track'),fill=el('i');
+  meta.append(el('span',s?s.title:''),el('span','متابعة القراءة ←'));
+  fill.style.width=p+'%';track.append(fill);
+  card.replaceChildren(el('small','تابع من حيث توقفت'),el('b',l.title),meta,track);
+}
+
+const max=()=>document.documentElement.scrollHeight-innerHeight;
+function save(){
+  if(!reading||$('view').hidden||scrollY<50||max()<=0)return;
+  set(KEY,JSON.stringify({id:reading.id,pos:Math.min(1,scrollY/max())}));
+}
+let timer;
+addEventListener('scroll',()=>{clearTimeout(timer);timer=setTimeout(save,150)},{passive:true});
+document.addEventListener('visibilitychange',save);
+
+const baseRead=read;
+read=l=>{
+  const last=load();
+  baseRead(l);
+  if(!last||last.id!==l.id)set(KEY,JSON.stringify({id:l.id,pos:0}));
+};
+
+card.onclick=()=>{
+  const last=load(),l=last&&every().find(x=>x.id===last.id);
+  if(!l)return;
+  const s=subjects().find(x=>x.key===l.subject);
+  if(s.key==='prog')ptab=l.tab||'th';
+  open(s);      // حتى يعيدك زر «العودة» إلى قائمة المادة
+  read(l);
+  setTimeout(()=>scrollTo(0,(last.pos||0)*max()),120);
+};
+
+const baseCards=cards;
+cards=()=>{baseCards();render()};
+$('tHome').addEventListener('click',render);
+$('back').addEventListener('click',render);
+render();
+})();
+</script>
+<!-- نهاية: تابع من حيث توقفت -->
 </body>
  <style>
 .pill-done:not(.on) svg{display:none}
