@@ -3,9 +3,19 @@ package com.nabd.study;
 import android.app.*;
 import android.app.job.*;
 import android.content.*;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ClipDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
+import android.view.Gravity;
+import android.view.View;
+import android.view.Window;
 import android.webkit.*;
 import android.widget.*;
 import androidx.core.content.FileProvider;
@@ -13,6 +23,7 @@ import org.json.JSONObject;
 import org.json.JSONArray;
 import java.io.*;
 import java.net.URL;
+import java.net.URLConnection;
 
 public class MainActivity extends Activity {
     private WebView web;
@@ -136,34 +147,149 @@ public class MainActivity extends Activity {
             int latest = Integer.parseInt(j.getString("tag_name").replace("v", ""));
             if (latest <= BuildConfig.VERSION_CODE) return;
             String url = j.getJSONArray("assets").getJSONObject(0).getString("browser_download_url");
-            runOnUiThread(() -> {
-                AlertDialog d = new AlertDialog.Builder(this).setTitle("تحديث جديد")
-                    .setMessage("تتوفر نسخة أحدث من التطبيق.")
-                    .setPositiveButton("تحديث الآن", null).setNegativeButton("لاحقاً", null).show();
-                d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-                    v.setEnabled(false);
-                    d.setMessage("جاري التحميل...");
-                    new Thread(() -> download(url, d)).start();
-                });
-            });
+            runOnUiThread(() -> showUpdate(url));
         } catch (Exception ignored) { }
     }
 
-    private void download(String url, AlertDialog d) {
+    // ---------- بطاقة التحديث ----------
+
+    private void showUpdate(String url) {
+        if (isFinishing()) return;
+        Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setCanceledOnTouchOutside(false);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(dp(22), dp(24), dp(22), dp(20));
+        GradientDrawable bg = gradient(22, GradientDrawable.Orientation.TL_BR, "#2A1B5E", "#121B31", "#0B3B45");
+        bg.setStroke(dp(1), Color.parseColor("#6366F1"));
+        card.setBackground(bg);
+
+        TextView icon = label("⬇", 30, Color.WHITE, true);
+        GradientDrawable circle = gradient(40, GradientDrawable.Orientation.TL_BR, "#9333EA", "#06B6D4");
+        icon.setBackground(circle);
+        card.addView(icon, new LinearLayout.LayoutParams(dp(68), dp(68)));
+
+        card.addView(label("تحديث جديد ✨", 21, Color.WHITE, true), row(14));
+        TextView msg = label("تتوفر نسخة أحدث من التطبيق.", 15, Color.parseColor("#B6C2D9"), false);
+        card.addView(msg, row(6));
+
+        ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        GradientDrawable track = gradient(8, GradientDrawable.Orientation.LEFT_RIGHT, "#26324B", "#26324B");
+        GradientDrawable fill = gradient(8, GradientDrawable.Orientation.RIGHT_LEFT, "#9333EA", "#06B6D4", "#2DD4BF");
+        LayerDrawable layers = new LayerDrawable(new Drawable[]{track, new ClipDrawable(fill, Gravity.START, ClipDrawable.HORIZONTAL)});
+        layers.setId(0, android.R.id.background);
+        layers.setId(1, android.R.id.progress);
+        bar.setProgressDrawable(layers);
+        bar.setVisibility(View.GONE);
+        LinearLayout.LayoutParams barSize = row(18);
+        barSize.height = dp(14);
+        card.addView(bar, barSize);
+
+        TextView percent = label("0%", 16, Color.parseColor("#2DD4BF"), true);
+        percent.setVisibility(View.GONE);
+        card.addView(percent, row(8));
+
+        TextView update = label("تحديث الآن", 16, Color.WHITE, true);
+        update.setPadding(0, dp(12), 0, dp(12));
+        update.setBackground(gradient(14, GradientDrawable.Orientation.RIGHT_LEFT, "#9333EA", "#06B6D4"));
+        card.addView(update, row(20));
+
+        TextView later = label("لاحقاً", 15, Color.parseColor("#98A6BD"), true);
+        later.setPadding(0, dp(12), 0, dp(4));
+        card.addView(later, row(4));
+
+        boolean[] cancelled = {false};
+        later.setOnClickListener(v -> d.dismiss());
+        d.setOnDismissListener(x -> cancelled[0] = true);
+        update.setOnClickListener(v -> {
+            update.setVisibility(View.GONE);
+            later.setText("إلغاء");
+            msg.setText("جاري التحميل...");
+            bar.setVisibility(View.VISIBLE);
+            percent.setVisibility(View.VISIBLE);
+            new Thread(() -> downloadUpdate(url, d, bar, percent, cancelled)).start();
+        });
+
+        d.setContentView(card);
+        d.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        d.show();
+        d.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.86f), -2);
+    }
+
+    private void downloadUpdate(String url, Dialog d, ProgressBar bar, TextView percent, boolean[] cancelled) {
         File f = new File(getCacheDir(), "update.apk");
-        try (InputStream in = new URL(url).openStream(); OutputStream o = new FileOutputStream(f)) {
-            copy(in, o);
+        try {
+            URLConnection c = new URL(url).openConnection();
+            int total = c.getContentLength();
+            try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(f)) {
+                byte[] buf = new byte[8192];
+                long done = 0;
+                int shown = -1;
+                for (int n; (n = in.read(buf)) != -1; ) {
+                    if (cancelled[0]) return;
+                    o.write(buf, 0, n);
+                    done += n;
+                    // إن لم يُعرف حجم الملف نعرض ما تم تحميله بالميغابايت
+                    int step = total > 0 ? (int) (done * 100 / total) : (int) (done / 102400);
+                    if (step == shown) continue;
+                    shown = step;
+                    long soFar = done;
+                    runOnUiThread(() -> {
+                        if (total > 0) {
+                            bar.setProgress(step);
+                            percent.setText(step + "%");
+                        } else {
+                            bar.setIndeterminate(true);
+                            percent.setText(String.format("%.1f م.ب", soFar / 1048576f));
+                        }
+                    });
+                }
+                if (total > 0 && done < total) throw new IOException();
+            }
         } catch (Exception e) {
+            if (cancelled[0]) return;
             toast("فشل التحميل، تحقق من الإنترنت");
             runOnUiThread(d::dismiss);
             return;
         }
         runOnUiThread(() -> {
+            if (cancelled[0]) return;
             d.dismiss();
             startActivity(new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri(f), "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         });
+    }
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    private GradientDrawable gradient(int radius, GradientDrawable.Orientation direction, String... hex) {
+        int[] colors = new int[hex.length];
+        for (int i = 0; i < hex.length; i++) colors[i] = Color.parseColor(hex[i]);
+        GradientDrawable g = new GradientDrawable(direction, colors);
+        g.setCornerRadius(dp(radius));
+        return g;
+    }
+
+    private TextView label(String text, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
+        return t;
+    }
+
+    private LinearLayout.LayoutParams row(int top) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(top);
+        return p;
     }
 
     private static void copy(InputStream in, OutputStream out) throws IOException {
