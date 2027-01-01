@@ -26,6 +26,7 @@ import java.net.URLConnection;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private ValueCallback<Uri[]> picker;
     private static final String RAW = "https://raw.githubusercontent.com/" + BuildConfig.REPO + "/main/";
 
     @Override protected void onCreate(Bundle b) {
@@ -34,6 +35,16 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.addJavascriptInterface(this, "Android");
+        // يفتح اختيار الصور عند الضغط على زر الإرفاق
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (picker != null) picker.onReceiveValue(null);
+                picker = cb;
+                try { startActivityForResult(p.createIntent(), 2); }
+                catch (ActivityNotFoundException e) { picker = null; return false; }
+                return true;
+            }
+        });
         web.loadUrl("file:///android_asset/index.html");
         setContentView(web);
         new Thread(this::checkUpdate).start();
@@ -43,8 +54,16 @@ public class MainActivity extends Activity {
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(60 * 60 * 1000).build());
     }
 
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == 2 && picker != null) {
+            picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            picker = null;
+        }
+    }
+
     @Override public void onBackPressed() {
-        web.evaluateJavascript("(function(){var v=document.getElementById('view');if(v.hidden)return false;document.getElementById('back').click();return true})()",
+        web.evaluateJavascript("(function(){if(window.nabdBack&&window.nabdBack())return true;var v=document.getElementById('view');if(v.hidden)return false;document.getElementById('back').click();return true})()",
             r -> { if (!"true".equals(r)) finish(); });
     }
 
