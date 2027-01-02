@@ -29,9 +29,10 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private static final String RAW = "https://raw.githubusercontent.com/" + BuildConfig.REPO + "/main/";
 
-    // ينزّل الملف كاملاً من GitHub، وإن فشل في أي مرحلة يعيده من المرآة
+    // المحاضرات من jsDelivr أولاً (يعمل بدون VPN)، والفهرس من GitHub أولاً ليبقى حديثاً
     private static void save(String name, File dest) throws IOException {
-        String[] bases = {RAW, "https://cdn.jsdelivr.net/gh/" + BuildConfig.REPO + "@main/"};
+        String cdn = "https://cdn.jsdelivr.net/gh/" + BuildConfig.REPO + "@main/";
+        String[] bases = name.equals("content.json") ? new String[]{RAW, cdn} : new String[]{cdn, RAW};
         IOException last = null;
         for (String base : bases) {
             try {
@@ -40,7 +41,10 @@ public class MainActivity extends Activity {
                 c.setReadTimeout(base.equals(RAW) ? 8000 : 30000);
                 try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(dest)) { copy(in, o); }
                 return;
-            } catch (IOException e) { last = e; }
+            } catch (IOException e) {
+                if (last != null) e.addSuppressed(last);
+                last = e;
+            }
         }
         throw last;
     }
@@ -109,7 +113,7 @@ public class MainActivity extends Activity {
                     if (!tmp.renameTo(new File(getFilesDir(), id + ext))) throw new IOException();
                 }
                 prefs(this).edit().putInt("v_" + id, v).apply();
-            } catch (IOException e) { toast("فشل التحميل، تحقق من الإنترنت"); }
+            } catch (IOException e) { toast("فشل: " + e + (e.getSuppressed().length > 0 ? " | " + e.getSuppressed()[0] : "")); }
             redraw();
         }).start();
     }
