@@ -964,15 +964,30 @@ window.nabdMyReports=async(to,id)=>{
   }catch(e){to.append(el('p','تعذر تحميل البلاغات'))}
 };
 let owner=false;
+const svg=(d,n)=>'<svg viewBox="0 0 24 24" aria-hidden="true" width="'+n+'" height="'+n+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+// الترتيب ثابت: رقم الأيقونة محفوظ مع التنبيه
+const ICONS=[
+  ['قلب','<path fill="currentColor" d="M12 20.5C5.5 16 3 12.5 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.5-2.5 7-9 11.5z"/>'],
+  ['نجمة','<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1-4.5-4.3 6.1-.8z"/>'],
+  ['تقويم','<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>'],
+  ['تحذير','<path d="M12 4L2.5 20h19zM12 10v4M12 17v.1"/>'],
+  ['ملاحظة','<path d="M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 17h4"/>']
+];
 function draw(rows){
-  news.replaceChildren(...rows.map(a=>{const c=el('div',null,'lec tools');const head=el('b');head.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M12 3v2"/></svg> تنبيه من الإشراف<svg viewBox="0 0 24 24" style="margin-inline-start:auto" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M12 20.5C5.5 16 3 12.5 3 9a4.7 4.7 0 0 1 9-2 4.7 4.7 0 0 1 9 2c0 3.5-2.5 7-9 11.5z"/></svg>';head.style.cssText='display:flex;align-items:center;gap:6px;color:var(--teal)';c.append(head);
+  news.replaceChildren(...rows.map(a=>{const c=el('div',null,'lec tools');const head=el('b');// رمز الأيقونة محارف غير مرئية في أول النص
+    const mark=a.body.match(/^\u2063*/)[0].length;
+    head.innerHTML=svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4M12 3v2"/>',24)+' تنبيه من الإشراف'+svg((ICONS[mark]||ICONS[0])[1],22);head.style.cssText='display:flex;align-items:center;gap:6px;color:var(--teal)';c.append(head);
     // السطر الأول عنوان عريض، وما بعده نص أخف
-    const [first,...rest]=a.body.split('\n'),text=rest.join('\n').trim();
+    const [first,...rest]=a.body.slice(mark).split('\n'),text=rest.join('\n').trim();
     if(text){const h=el('p',first);h.style.cssText='font-size:18px;font-weight:800';const t=el('p',text);t.style.cssText='font-weight:300;opacity:.85';c.append(h,t)}else c.append(el('p',first));
     c.append(el('small',date(a.created_at)));if(owner){c.append(el('br'));remove(c,'announcements?id=eq.'+a.id,c)}return c}));
   if(!owner)return;
   const tools=el('div',null,'tools'),panel=el('div');
-  button('تنبيه جديد',tools,()=>{panel.replaceChildren();writer(panel,'السطر الأول عنوان عريض، وتحته التفاصيل','نشر',async body=>{await api('announcements',{method:'POST',body:JSON.stringify({body})});panel.replaceChildren();load()})});
+  button('تنبيه جديد',tools,()=>{panel.replaceChildren();
+    let pick=0;const row=el('div');
+    ICONS.forEach(([name,d],i)=>{const b=button('',row,()=>{pick=i;[...row.children].forEach((x,k)=>{x.style.background=k===i?'var(--teal)':'transparent';x.style.color=k===i?'#0b1020':'var(--teal)';x.setAttribute('aria-pressed',k===i)})});b.innerHTML=svg(d,22);b.setAttribute('aria-label',name)});
+    panel.append(row);row.firstChild.click();
+    writer(panel,'السطر الأول عنوان عريض، وتحته التفاصيل','نشر',async body=>{await api('announcements',{method:'POST',body:JSON.stringify({body:'\u2063'.repeat(pick)+body})});panel.replaceChildren();load()});panel.querySelector('textarea').maxLength=495});
   button('أخطاء المحاضرات',tools,()=>reports(panel));
   tools.append(panel);news.append(tools);
 }
