@@ -48,7 +48,7 @@ jobs:
           STORE: https://vlhiihxalzqyimnfyjxs.supabase.co/storage/v1/object/app
         run: |
           upload() {
-            curl -fsS -X POST "$STORE/$2" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            curl -sS --fail-with-body -X POST "$STORE/$2" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
               -H "x-upsert: true" -H "cache-control: max-age=60" -H "Content-Type: $3" --data-binary "@$1"
           }
           upload app/build/outputs/apk/release/app-release.apk app.apk application/vnd.android.package-archive
