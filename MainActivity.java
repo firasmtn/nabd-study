@@ -29,6 +29,21 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private static final String RAW = "https://raw.githubusercontent.com/" + BuildConfig.REPO + "/main/";
 
+    // إن لم يفتح GitHub بدون VPN نجرّب المرآة
+    private static InputStream remote(String name) throws IOException {
+        try {
+            URLConnection c = new URL(RAW + name).openConnection();
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(15000);
+            return c.getInputStream();
+        } catch (IOException e) {
+            URLConnection c = new URL("https://cdn.jsdelivr.net/gh/" + BuildConfig.REPO + "@main/" + name).openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(20000);
+            return c.getInputStream();
+        }
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         web = new WebView(this);
@@ -89,7 +104,7 @@ public class MainActivity extends Activity {
             try {
                 for (String ext : new String[]{".pdf", ".html"}) {
                     File tmp = new File(getFilesDir(), id + ".tmp");
-                    try (InputStream in = new URL(RAW + id + ext).openStream(); OutputStream o = new FileOutputStream(tmp)) { copy(in, o); }
+                    try (InputStream in = remote(id + ext); OutputStream o = new FileOutputStream(tmp)) { copy(in, o); }
                     if (!tmp.renameTo(new File(getFilesDir(), id + ext))) throw new IOException();
                 }
                 prefs(this).edit().putInt("v_" + id, v).apply();
@@ -120,7 +135,7 @@ public class MainActivity extends Activity {
     // يجلب الفهرس، ويعيد عناوين المحاضرات الجديدة
     private static String refresh(Context c) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (InputStream in = new URL(RAW + "content.json").openStream()) { copy(in, out); }
+        try (InputStream in = remote("content.json")) { copy(in, out); }
         String text = out.toString("UTF-8");
         String old = prefs(c).getString("content", null);
         JSONArray list = new JSONObject(text).getJSONArray("lectures");
@@ -157,21 +172,41 @@ public class MainActivity extends Activity {
 
     private void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_LONG).show()); }
 
-    private void checkUpdate() {
-        try (InputStream in = new URL("https://api.github.com/repos/" + BuildConfig.REPO + "/releases/latest").openStream()) {
+    private static final String STORE = "https://vlhiihxalzqyimnfyjxs.supabase.co/storage/v1/object/public/app/";
+
+    private static String fetch(String url) throws IOException {
+        URLConnection c = new URL(url).openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(15000);
+        try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             copy(in, out);
-            JSONObject j = new JSONObject(out.toString("UTF-8"));
+            return out.toString("UTF-8");
+        }
+    }
+
+    // Supabase أولاً (بدون VPN)، ثم GitHub
+    private void checkUpdate() {
+        String github = "https://github.com/" + BuildConfig.REPO + "/releases/latest/download/app-release.apk";
+        try {
+            int v = new JSONObject(fetch(STORE + "version.json?t=" + System.currentTimeMillis())).getInt("version");
+            if (v > BuildConfig.VERSION_CODE) {
+                runOnUiThread(() -> showUpdate(STORE + "app.apk?v=" + v, github));
+                return;
+            }
+        } catch (Exception ignored) { }
+        try {
+            JSONObject j = new JSONObject(fetch("https://api.github.com/repos/" + BuildConfig.REPO + "/releases/latest"));
             int latest = Integer.parseInt(j.getString("tag_name").replace("v", ""));
             if (latest <= BuildConfig.VERSION_CODE) return;
             String url = j.getJSONArray("assets").getJSONObject(0).getString("browser_download_url");
-            runOnUiThread(() -> showUpdate(url));
+            runOnUiThread(() -> showUpdate(url, url));
         } catch (Exception ignored) { }
     }
 
     // ---------- بطاقة التحديث ----------
 
-    private void showUpdate(String url) {
+    private void showUpdate(String url, String backup) {
         if (isFinishing()) return;
         Dialog d = new Dialog(this);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -245,7 +280,19 @@ public class MainActivity extends Activity {
             msg.setText("جاري التحميل...");
             bar.setVisibility(View.VISIBLE);
             percent.setVisibility(View.VISIBLE);
-            new Thread(() -> downloadUpdate(url, d, bar, percent, cancelled)).start();
+            new Thread(() -> {
+                if (downloadUpdate(url, d, bar, percent, cancelled) || cancelled[0]) return;
+                if (!backup.equals(url) && downloadUpdate(backup, d, bar, percent, cancelled)) return;
+                if (cancelled[0]) return;
+                runOnUiThread(() -> {
+                    msg.setText("تعذّر التحديث. شغّل VPN ثم أعد التحميل.");
+                    bar.setVisibility(View.GONE);
+                    percent.setVisibility(View.GONE);
+                    later.setText("لاحقاً");
+                    update.setText("إعادة التحميل");
+                    update.setVisibility(View.VISIBLE);
+                });
+            }).start();
         });
 
         d.setContentView(card);
@@ -254,17 +301,19 @@ public class MainActivity extends Activity {
         d.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.86f), -2);
     }
 
-    private void downloadUpdate(String url, Dialog d, ProgressBar bar, TextView percent, boolean[] cancelled) {
+    private boolean downloadUpdate(String url, Dialog d, ProgressBar bar, TextView percent, boolean[] cancelled) {
         File f = new File(getCacheDir(), "update.apk");
         try {
             URLConnection c = new URL(url).openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(20000);
             int total = c.getContentLength();
             try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(f)) {
                 byte[] buf = new byte[8192];
                 long done = 0;
                 int shown = -1;
                 for (int n; (n = in.read(buf)) != -1; ) {
-                    if (cancelled[0]) return;
+                    if (cancelled[0]) return false;
                     o.write(buf, 0, n);
                     done += n;
                     // إن لم يُعرف حجم الملف نعرض ما تم تحميله بالميغابايت
@@ -285,10 +334,7 @@ public class MainActivity extends Activity {
                 if (total > 0 && done < total) throw new IOException();
             }
         } catch (Exception e) {
-            if (cancelled[0]) return;
-            toast("فشل التحميل، تحقق من الإنترنت");
-            runOnUiThread(d::dismiss);
-            return;
+            return false;
         }
         runOnUiThread(() -> {
             if (cancelled[0]) return;
@@ -297,6 +343,7 @@ public class MainActivity extends Activity {
                 .setDataAndType(uri(f), "application/vnd.android.package-archive")
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
         });
+        return true;
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
