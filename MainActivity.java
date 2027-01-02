@@ -113,7 +113,7 @@ public class MainActivity extends Activity {
                     if (!tmp.renameTo(new File(getFilesDir(), id + ext))) throw new IOException();
                 }
                 prefs(this).edit().putInt("v_" + id, v).apply();
-            } catch (IOException e) { toast("فشل: " + e + (e.getSuppressed().length > 0 ? " | " + e.getSuppressed()[0] : "")); }
+            } catch (IOException e) { toast("تعذّر التحميل. تحقق من الإنترنت، أو شغّل VPN ثم أعد المحاولة."); }
             redraw();
         }).start();
     }
