@@ -42,3 +42,16 @@ jobs:
         with:
           tag_name: v${{ github.run_number }}
           files: app/build/outputs/apk/release/app-release.apk
+      - name: Copy update to Supabase
+        env:
+          KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          STORE: https://vlhiihxalzqyimnfyjxs.supabase.co/storage/v1/object/app
+        run: |
+          upload() {
+            curl -fsS -X POST "$STORE/$2" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+              -H "x-upsert: true" -H "cache-control: max-age=60" -H "Content-Type: $3" --data-binary "@$1"
+          }
+          upload app/build/outputs/apk/release/app-release.apk app.apk application/vnd.android.package-archive
+          echo '{"version":${{ github.run_number }}}' > version.json
+          upload version.json version.json application/json
+          
