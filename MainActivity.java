@@ -29,19 +29,20 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private static final String RAW = "https://raw.githubusercontent.com/" + BuildConfig.REPO + "/main/";
 
-    // إن لم يفتح GitHub بدون VPN نجرّب المرآة
-    private static InputStream remote(String name) throws IOException {
-        try {
-            URLConnection c = new URL(RAW + name).openConnection();
-            c.setConnectTimeout(6000);
-            c.setReadTimeout(15000);
-            return c.getInputStream();
-        } catch (IOException e) {
-            URLConnection c = new URL("https://cdn.jsdelivr.net/gh/" + BuildConfig.REPO + "@main/" + name).openConnection();
-            c.setConnectTimeout(10000);
-            c.setReadTimeout(20000);
-            return c.getInputStream();
+    // ينزّل الملف كاملاً من GitHub، وإن فشل في أي مرحلة يعيده من المرآة
+    private static void save(String name, File dest) throws IOException {
+        String[] bases = {RAW, "https://cdn.jsdelivr.net/gh/" + BuildConfig.REPO + "@main/"};
+        IOException last = null;
+        for (String base : bases) {
+            try {
+                URLConnection c = new URL(base + name).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(base.equals(RAW) ? 8000 : 30000);
+                try (InputStream in = c.getInputStream(); OutputStream o = new FileOutputStream(dest)) { copy(in, o); }
+                return;
+            } catch (IOException e) { last = e; }
         }
+        throw last;
     }
 
     @Override protected void onCreate(Bundle b) {
@@ -104,7 +105,7 @@ public class MainActivity extends Activity {
             try {
                 for (String ext : new String[]{".pdf", ".html"}) {
                     File tmp = new File(getFilesDir(), id + ".tmp");
-                    try (InputStream in = remote(id + ext); OutputStream o = new FileOutputStream(tmp)) { copy(in, o); }
+                    save(id + ext, tmp);
                     if (!tmp.renameTo(new File(getFilesDir(), id + ext))) throw new IOException();
                 }
                 prefs(this).edit().putInt("v_" + id, v).apply();
@@ -135,7 +136,11 @@ public class MainActivity extends Activity {
     // يجلب الفهرس، ويعيد عناوين المحاضرات الجديدة
     private static String refresh(Context c) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (InputStream in = remote("content.json")) { copy(in, out); }
+        File tmp = File.createTempFile("content", ".json", c.getCacheDir());
+        try {
+            save("content.json", tmp);
+            try (InputStream in = new FileInputStream(tmp)) { copy(in, out); }
+        } finally { tmp.delete(); }
         String text = out.toString("UTF-8");
         String old = prefs(c).getString("content", null);
         JSONArray list = new JSONObject(text).getJSONArray("lectures");
